@@ -8,9 +8,21 @@
    aunque el sistema esté en modo oscuro. El color-scheme es para que las
    barras de desplazamiento y los controles del navegador acompañen; sin
    él aparecen oscuros en una página clara. */
+/* El blanco puro cansa en una pantalla grande y durante dos horas
+   seguidas, así que «papel» no es #fff sino un blanco roto, y el fondo
+   de la página baja un escalón más para que las tarjetas se despeguen.
+   El lienzo del dibujo tiene su propio tono, un punto más oscuro que
+   las tarjetas: es una superficie, no una ficha.
+
+   OJO CON LAS FLECHAS. Iban del color del borde (#d9dde3) sobre blanco
+   puro, que son 1,3:1 de contraste: se adivinaban más que se veían. Al
+   bajar el fondo se habrían perdido del todo, así que tienen su propio
+   token, más oscuro, que da 3,2:1 sobre el lienzo — el mínimo que pide
+   la WCAG para algo que no es texto. */
 :root {
   color-scheme: light;
-  --fondo: #f6f7f9; --papel: #ffffff; --borde: #d9dde3;
+  --fondo: #e9ecf1; --papel: #fafbfc; --borde: #d3d8e0;
+  --lienzo-fondo: #f3f5f8; --flecha: #7f8b99;
   --texto: #1b1f24; --suave: #5c6672;
   --mqtt: #0d6e6e; --mqtt-claro: #e6f5f4; --mqtt-osc: #0b5c5c;
   --acento: #d94f6e; --acento-claro: #fdecec;
@@ -100,7 +112,7 @@ main { padding: 18px 22px 60px; }
 
 /* ----------------------------------------------------------- dibujo */
 .lienzo {
-  background: var(--papel); border: 1px solid var(--borde);
+  background: var(--lienzo-fondo); border: 1px solid var(--borde);
   border-radius: 14px; padding: 10px;
 }
 /* Un <svg> con viewBox pero sin atributos width/height cae al alto por
@@ -142,7 +154,7 @@ main { padding: 18px 22px 60px; }
 .nodo:hover rect { stroke-width: 4; }
 .nodo.elegido rect { stroke: var(--acento); stroke-width: 4; }
 
-.arista { fill: none; stroke: var(--borde); stroke-width: 2; }
+.arista { fill: none; stroke: var(--flecha); stroke-width: 2; }
 .arista.viva {
   stroke: var(--mqtt); stroke-width: 3.5;
   stroke-dasharray: 10 8; animation: fluir .5s linear infinite;
@@ -229,17 +241,20 @@ main { padding: 18px 22px 60px; }
 .s-estado .ok, .estado-grande .ok { color: var(--ok); font-weight: 700; }
 .s-estado .mal, .estado-grande .mal { color: var(--grave); font-weight: 700; }
 
-/* ------------------------------------------------------------ cajón */
-.cajon {
-  position: fixed; inset: 0; background: rgba(0,0,0,.35);
-  display: flex; justify-content: flex-end; z-index: 10;
+/* -------------------------------------------- el detalle, debajo */
+/* Esto era un cajón lateral de 620 px y el YAML no cabía: salía con
+   barra horizontal, que es la peor forma de leer código indentado,
+   porque al desplazarte pierdes de vista la columna que te dice a qué
+   nivel estás. Ahora ocupa todo el ancho, debajo del contenido. */
+.detalle {
+  display: block; margin-top: 18px;
 }
-.cajon-contenido {
-  background: var(--papel); width: min(620px, 92vw); height: 100%;
-  overflow-y: auto; padding: 22px 26px 60px; position: relative;
+.detalle-contenido {
+  background: var(--papel); border: 1px solid var(--borde);
+  border-radius: 14px; padding: 20px 24px 26px; position: relative;
 }
-.cajon h2 { margin: 0 0 2px; font-size: 22px; }
-.cajon h3 { font-size: 15px; margin: 18px 0 4px; color: var(--mqtt); }
+.detalle h2 { margin: 0 0 2px; font-size: 22px; }
+.detalle h3 { font-size: 15px; margin: 18px 0 4px; color: var(--mqtt); }
 .cerrar {
   position: absolute; top: 14px; right: 16px; border: 1px solid var(--borde);
   background: var(--papel); color: var(--texto); width: 32px; height: 32px;
@@ -249,7 +264,40 @@ main { padding: 18px 22px 60px; }
 .parrafo.coste { color: var(--aviso); font-weight: 600; }
 .pista { color: var(--suave); font-size: 13.5px; margin: 10px 0; }
 .nota { color: var(--suave); font-size: 14px; }
+/* La anatomía de un recurso, encima del YAML. Va en una caja aparte y
+   con otro fondo para que se lea como lo que es: la explicación, no
+   una parte más de tu plantilla. */
+.anatomia {
+  background: var(--mqtt-claro); border: 1px solid var(--borde);
+  border-left: 4px solid var(--mqtt);
+  border-radius: 11px; padding: 4px 18px 16px; margin: 14px 0 20px;
+}
+.anatomia h3 { color: var(--mqtt-osc); }
+.anatomia .parrafo { font-size: 14.5px; }
+.esqueleto {
+  font-family: var(--mono); font-size: 13px; line-height: 1.6;
+  background: var(--papel); border: 1px solid var(--borde);
+  border-radius: 9px; padding: 12px 14px; margin: 8px 0 14px;
+  white-space: pre; overflow-x: auto; color: var(--texto);
+}
+.esqueleto b { color: var(--mqtt-osc); }
+.esqueleto i { color: var(--suave); font-style: normal; }
+.partes { margin: 6px 0 0; padding-left: 20px; font-size: 14.5px; }
+.partes li { margin-bottom: 7px; }
+.partes code, .anatomia .parrafo code {
+  background: var(--papel); border: 1px solid var(--borde);
+  border-radius: 5px; padding: 0 4px;
+}
+
 .logico { font-family: var(--mono); font-size: 12.5px; color: var(--mqtt); margin-top: 14px; }
+/* Sin este rótulo, el nombre lógico parece el nombre del recurso en
+   AWS, que es justo la confusión que la anatomía intenta deshacer. */
+.etiqueta-logico {
+  font-family: system-ui, sans-serif; font-size: 10.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .6px; color: var(--suave);
+  border: 1px solid var(--borde); border-radius: 999px; padding: 1px 7px;
+  margin-left: 6px; vertical-align: 1px;
+}
 .yaml {
   font-family: var(--mono); font-size: 12.5px; line-height: 1.5;
   white-space: pre; overflow-x: auto; background: #0f1720; color: #d7e3ee;
@@ -313,4 +361,4 @@ td { font-family: var(--mono); }
 }
 
 /* El punto del título del cajón, alineado con el texto. */
-.cajon-contenido h2 { display: flex; align-items: center; gap: 10px; }
+.detalle-contenido h2 { display: flex; align-items: center; gap: 10px; }

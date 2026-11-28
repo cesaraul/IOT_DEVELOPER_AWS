@@ -214,6 +214,13 @@ createApp({
       this.detalle = n;
       this.pestanaDetalle = "Qué es";
       this.yaml = [];
+      // El detalle sale DEBAJO del dibujo, así que en una pantalla de
+      // portátil puede quedar fuera de la vista y parece que el clic no
+      // hizo nada. Lo traemos a la pantalla en cuanto existe.
+      this.$nextTick(() => {
+        const p = this.$refs.panelDetalle;
+        if (p) p.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
       const r = await (await fetch("/api/yaml?nodo=" + encodeURIComponent(n.id))).json();
       this.yaml = r.bloques || [];
     },

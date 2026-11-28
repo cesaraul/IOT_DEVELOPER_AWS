@@ -71,8 +71,12 @@
         <svg :viewBox="'0 0 ' + lienzo.w + ' ' + lienzo.h"
              :style="{ aspectRatio: lienzo.w + ' / ' + lienzo.h }">
           <defs>
+            <!-- La punta va del mismo color que la línea (--flecha). Un
+                 marker no hereda el stroke del path que lo usa, así que
+                 el color hay que repetirlo aquí; si cambias uno, cambia
+                 el otro o la flecha acaba con la punta de otro tono. -->
             <marker id="p" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
-              <path d="M0,0 L9,4.5 L0,9 z" fill="#B9C2CC"/>
+              <path d="M0,0 L9,4.5 L0,9 z" fill="#7F8B99"/>
             </marker>
             <marker id="pv" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
               <path d="M0,0 L9,4.5 L0,9 z" fill="#0D6E6E"/>
@@ -275,11 +279,13 @@
         No hay filas. Arranca el dispositivo de la clase 4 y espera un minuto.
       </p>
     </section>
-  </main>
 
-  <!-- ====================================== el detalle de un nodo -->
-  <aside class="cajon" v-if="detalle" @click.self="detalle = null">
-    <div class="cajon-contenido">
+    <!-- El detalle va AQUÍ, debajo del contenido de la pestaña y no
+         en un cajón lateral. En el lateral no cabía: el bloque de YAML
+         de un recurso es ancho, y leerlo en una columna de 620 px con
+         barra horizontal es peor que no enseñarlo. -->
+  <aside class="detalle" v-if="detalle" ref="panelDetalle">
+    <div class="detalle-contenido">
       <button class="cerrar" @click="detalle = null">✕</button>
       <h2>
         <span class="punto" :style="{ background: detalle.cat.color }"></span>
@@ -321,8 +327,63 @@
           Esta caja no la crea ninguna plantilla: {{ detalle.familia === 'tuyo'
           ? 'vive en tu laptop, no en AWS.' : 'aparece sola al usar el servicio.' }}
         </p>
+
+        <!-- La anatomía va ANTES del YAML y no en el guion de clase:
+             el alumno abre esto cuando tiene la duda delante, no
+             cuando se lo contaron hace tres días. -->
+        <div class="anatomia" v-if="yaml.length">
+          <h3>Antes de leerlo: las tres partes</h3>
+          <pre class="esqueleto">Resources:
+  <b>NombreLogico</b>:                <i>&lt;- el nombre se lo pones tú</i>
+    <b>Type</b>: AWS::Servicio::Cosa  <i>&lt;- qué es. Esto lo fija AWS</i>
+    <b>Properties</b>:                <i>&lt;- cómo lo quieres</i>
+      Clave: valor</pre>
+
+          <ul class="partes">
+            <li>
+              <strong>El nombre lógico</strong> lo eliges tú y
+              <em>no es</em> el nombre que tendrá el recurso en AWS. Solo
+              existe dentro de la plantilla, para que un recurso pueda
+              nombrar a otro.
+            </li>
+            <li>
+              <strong><code>Type</code></strong> sale del catálogo de AWS.
+              No te lo inventas, y cada tipo admite unas
+              <code>Properties</code> y no otras.
+            </li>
+            <li>
+              <strong><code>Properties</code></strong> es la configuración.
+              Casi todas son opcionales y tienen un valor por defecto: ahí
+              se cuela la mitad de los sustos.
+            </li>
+          </ul>
+
+          <h3>Lo que empieza por <code>!</code></h3>
+          <p class="parrafo">
+            Son funciones que resuelve CloudFormation al desplegar, no texto:
+          </p>
+          <ul class="partes">
+            <li><code>!Ref Tabla</code> — el nombre del recurso que llamaste <code>Tabla</code>.</li>
+            <li><code>!GetAtt Tabla.Arn</code> — un atributo suyo, aquí su ARN.</li>
+            <li><code>!Sub "${NombreObjeto}-telemetria"</code> — rellena el hueco con el parámetro.</li>
+          </ul>
+          <p class="parrafo">
+            Por eso en la plantilla no hay ni un nombre escrito a mano:
+            todos salen de <code>NombreObjeto</code>, y cambiar ese
+            parámetro renombra el sistema entero. Y por eso tampoco
+            importa el orden de los recursos: con esos
+            <code>!Ref</code> CloudFormation deduce solo qué va antes.
+          </p>
+        </div>
+
+        <h3 v-if="yaml.length">
+          {{ yaml.length === 1 ? 'El bloque que lo crea'
+                               : 'Los ' + yaml.length + ' bloques que lo crean' }}
+        </h3>
         <div v-for="b in yaml" :key="b.logico">
-          <div class="logico">{{ b.logico }}</div>
+          <div class="logico">
+            {{ b.logico }} <span class="etiqueta-logico">nombre lógico</span>
+          </div>
           <pre class="yaml" v-html="pintar(b.yaml)"></pre>
         </div>
       </div>
@@ -352,6 +413,8 @@
       </div>
     </div>
   </aside>
+  </main>
+
 </div>
 
 <script src="vendor/vue.global.prod.js"></script>
