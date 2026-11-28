@@ -17,6 +17,36 @@ PLANTILLA = os.environ.get("PLANTILLA", "/plantilla/laboratorio.yaml")
 
 
 # ---------------------------------------------------------------------
+#  Los colores, que son los de AWS
+# ---------------------------------------------------------------------
+#  No los elegimos nosotros: son los de las AWS Architecture Icons. Y
+#  lo importante es que pintan la CATEGORÍA del servicio, no el
+#  servicio. Eso explica dos cosas que si no parecen un error:
+#
+#    · IoT Core y S3 son del mismo verde. No se nos fue la mano:
+#      «Internet of Things» y «Storage» comparten color en AWS.
+#    · Las dos Lambda son del mismo naranja que tendría una EC2. El
+#      naranja no significa «Lambda», significa «Compute».
+#
+#  Los valores salen de source/AWSCommon.puml de awslabs/aws-icons-for-
+#  plantuml, que es donde AWS publica la tabla del paquete oficial de
+#  iconos.
+# ---------------------------------------------------------------------
+
+CATEGORIAS = {
+    "iot":            {"nombre": "Internet of Things",      "color": "#7AA116"},
+    "almacenamiento": {"nombre": "Storage",                 "color": "#7AA116"},
+    "basededatos":    {"nombre": "Database",                "color": "#C925D1"},
+    "computo":        {"nombre": "Compute",                 "color": "#ED7100"},
+    "integracion":    {"nombre": "Application Integration", "color": "#E7157B"},
+    "gestion":        {"nombre": "Management & Governance",  "color": "#E7157B"},
+    # Tus dos cajas no son AWS, así que no llevan color de AWS. Es a
+    # propósito: el gris marca dónde acaba la nube y empieza tu mesa.
+    "tuyo":           {"nombre": "No es AWS: es tu laptop", "color": "#5C6672"},
+}
+
+
+# ---------------------------------------------------------------------
 #  Las cajas
 # ---------------------------------------------------------------------
 #  x, y, w, h están en el mismo sistema que el viewBox del SVG
@@ -32,9 +62,11 @@ NODOS = [
         "clase": 3,
         "x": 24, "y": 150, "w": 158, "h": 74,
         "familia": "tuyo",
+        "categoria": "tuyo",
         "que_es": (
             "Un programa Python corriendo en Docker que simula un sensor de "
-            "nivel. No es AWS: es tuyo, y por eso está en rojo en el dibujo."
+            "nivel. No es AWS: es tuyo, y por eso en el dibujo va en gris "
+            "y de raya discontinua, sin ningún color de AWS."
         ),
         "como_lo_usamos": (
             "Publica un mensaje JSON cada diez segundos en el topic "
@@ -51,6 +83,7 @@ NODOS = [
         "clase": 3,
         "x": 236, "y": 150, "w": 168, "h": 74,
         "familia": "aws",
+        "categoria": "iot",
         "que_es": (
             "La puerta de entrada. Un broker MQTT gestionado que autentica "
             "cada dispositivo por su certificado y decide, con una política, "
@@ -72,6 +105,7 @@ NODOS = [
         "clase": 6,
         "x": 456, "y": 44, "w": 172, "h": 74,
         "familia": "regla",
+        "categoria": "iot",
         "que_es": (
             "Una consulta SQL que mira todos los mensajes que pasan por el "
             "broker y, con los que encajan, hace algo. Esta no filtra nada."
@@ -92,6 +126,7 @@ NODOS = [
         "clase": 5,
         "x": 456, "y": 180, "w": 172, "h": 74,
         "familia": "regla",
+        "categoria": "iot",
         "que_es": (
             "La misma clase de recurso que la de arriba, pero con WHERE. "
             "Dos reglas miran los mismos mensajes sin estorbarse."
@@ -111,6 +146,7 @@ NODOS = [
         "clase": 7,
         "x": 456, "y": 316, "w": 172, "h": 74,
         "familia": "regla",
+        "categoria": "iot",
         "que_es": (
             "La tercera regla. Su acción no escribe ni invoca nada: publica "
             "una métrica."
@@ -130,6 +166,7 @@ NODOS = [
         "clase": 6,
         "x": 696, "y": 20, "w": 158, "h": 74,
         "familia": "almacen",
+        "categoria": "basededatos",
         "que_es": (
             "Una base de datos de clave-valor. Responde en milisegundos si "
             "preguntas por la clave, y no sabe responder a casi nada más."
@@ -148,8 +185,9 @@ NODOS = [
         "titulo": "S3",
         "servicio": "AWS::S3::Bucket",
         "clase": 6,
-        "x": 696, "y": 118, "w": 158, "h": 74,
+        "x": 696, "y": 106, "w": 158, "h": 74,
         "familia": "almacen",
+        "categoria": "almacenamiento",
         "que_es": (
             "Un almacén de archivos. Solo sabe listar nombres y entregar "
             "archivos: no puede buscar dentro."
@@ -167,8 +205,9 @@ NODOS = [
         "titulo": "Lambda: avisar",
         "servicio": "AWS::Lambda::Function",
         "clase": 5,
-        "x": 696, "y": 180, "w": 158, "h": 74,
+        "x": 696, "y": 196, "w": 158, "h": 74,
         "familia": "codigo",
+        "categoria": "computo",
         "que_es": (
             "Código que corre cuando alguien lo llama, sin servidor que "
             "mantener. Se paga por invocación y por milisegundo."
@@ -186,8 +225,9 @@ NODOS = [
         "titulo": "SNS → tu correo",
         "servicio": "AWS::SNS::Topic · Subscription",
         "clase": 5,
-        "x": 930, "y": 180, "w": 158, "h": 74,
+        "x": 930, "y": 196, "w": 158, "h": 74,
         "familia": "aviso",
+        "categoria": "integracion",
         "que_es": (
             "Un servicio de notificaciones. Publicas en un tema y él reparte "
             "a todos los suscritos: correo, SMS, otra Lambda…"
@@ -205,8 +245,9 @@ NODOS = [
         "titulo": "CloudWatch",
         "servicio": "Métricas y registros",
         "clase": 7,
-        "x": 696, "y": 316, "w": 158, "h": 74,
+        "x": 696, "y": 316, "w": 180, "h": 74,
         "familia": "aviso",
+        "categoria": "gestion",
         "que_es": (
             "Donde AWS deja los registros y las métricas de todo lo demás. "
             "Si una Lambda falla, el motivo está aquí."
@@ -225,6 +266,7 @@ NODOS = [
         "clase": 7,
         "x": 456, "y": 470, "w": 172, "h": 74,
         "familia": "codigo",
+        "categoria": "computo",
         "que_es": (
             "Otra función, pero con una dirección HTTPS propia: una Function "
             "URL, sin API Gateway de por medio."
@@ -244,6 +286,7 @@ NODOS = [
         "clase": 7,
         "x": 24, "y": 470, "w": 158, "h": 74,
         "familia": "tuyo",
+        "categoria": "tuyo",
         "que_es": (
             "Una página estática. No sabe nada de AWS y no tiene credenciales."
         ),
@@ -442,11 +485,28 @@ def yaml_de(nodo_id):
     return salida
 
 
+def leyenda():
+    """Las categorías que de verdad salen en el dibujo, en el orden en
+    que aparecen de izquierda a derecha. No devolvemos la tabla entera:
+    una leyenda con filas que no están en pantalla no explica nada."""
+    vistas, salida = [], []
+    for n in NODOS:
+        c = n["categoria"]
+        if c not in vistas:
+            vistas.append(c)
+            salida.append(dict(CATEGORIAS[c], id=c))
+    return salida
+
+
 def para_la_pagina():
     """Lo que la página necesita para dibujar, sin el YAML (va aparte)."""
     return {
-        "nodos": [dict(n, si_falta=si_falta(n["id"])) for n in NODOS],
+        # «cat» va resuelto aquí y no en el JavaScript: el color es un
+        # dato del modelo, igual que las coordenadas.
+        "nodos": [dict(n, si_falta=si_falta(n["id"]),
+                       cat=CATEGORIAS[n["categoria"]]) for n in NODOS],
         "aristas": ARISTAS,
+        "leyenda": leyenda(),
         # El alto va justo por debajo de la caja más baja (544) más un
         # respiro para las etiquetas que cuelgan encima de los nodos.
         "lienzo": {"w": 1200, "h": 568},

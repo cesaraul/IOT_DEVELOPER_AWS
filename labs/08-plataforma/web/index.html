@@ -101,11 +101,17 @@
                  quitado: roto === n.id,
                  afectado: efectos[n.id] && !efectos[n.id].grave,
                  caido: efectos[n.id] && efectos[n.id].grave,
-                 intacto: roto && roto !== n.id && !efectos[n.id] }]">
+                 intacto: roto && roto !== n.id && !efectos[n.id] }]"
+               :style="{ '--c': n.cat.color }">
               <rect :x="n.x" :y="n.y" :width="n.w" :height="n.h" rx="12"></rect>
-              <text :x="n.x + n.w/2" :y="n.y + 30" class="t1">{{ n.titulo }}</text>
-              <text :x="n.x + n.w/2" :y="n.y + 50" class="t2">{{ n.servicio }}</text>
-              <text :x="n.x + n.w/2" :y="n.y + 66" class="t3">clase {{ n.clase }}</text>
+              <!-- La banda lleva el nombre de la categoría de AWS. Sin
+                   el rótulo, dos cajas del mismo verde parecen un
+                   error; con él se lee que son dos categorías. -->
+              <path :d="banda(n)" class="banda"></path>
+              <text :x="n.x + n.w/2" :y="n.y + 11" class="cat">{{ n.cat.nombre }}</text>
+              <text :x="n.x + n.w/2" :y="n.y + 36" class="t1">{{ n.titulo }}</text>
+              <text :x="n.x + n.w/2" :y="n.y + 54" class="t2">{{ n.servicio }}</text>
+              <text :x="n.x + n.w/2" :y="n.y + 68" class="t3">clase {{ n.clase }}</text>
               <text v-if="roto === n.id" :x="n.x + n.w/2" :y="n.y - 8"
                     class="marca">lo quitamos</text>
               <text v-else-if="efectos[n.id]" :x="n.x + n.w/2" :y="n.y - 8"
@@ -115,6 +121,19 @@
             </g>
           </g>
         </svg>
+      </div>
+
+      <!-- la leyenda: el color es la categoría, no el servicio -->
+      <div class="leyenda">
+        <span v-for="c in leyenda" :key="c.id" class="l-item">
+          <span class="l-color" :style="{ background: c.color }"></span>
+          {{ c.nombre }}
+        </span>
+        <span class="l-nota">
+          Son los colores oficiales de AWS, y pintan la <strong>categoría</strong>:
+          el naranja no es «Lambda», es «Compute». Por eso IoT Core y S3
+          comparten verde.
+        </span>
       </div>
 
       <!-- la lista de consecuencias -->
@@ -154,10 +173,11 @@
         <div v-for="n in nodos" :key="n.id" class="tarjeta-servicio"
              @click="abrir(n)">
           <div class="cabecera-servicio">
-            <span class="punto" :class="n.familia"></span>
+            <span class="punto" :style="{ background: n.cat.color }"></span>
             <div>
               <div class="s-titulo">{{ n.titulo }}</div>
               <div class="s-servicio">{{ n.servicio }}</div>
+              <div class="s-cat" :style="{ color: n.cat.color }">{{ n.cat.nombre }}</div>
             </div>
             <span class="s-clase">clase {{ n.clase }}</span>
           </div>
@@ -255,8 +275,12 @@
   <aside class="cajon" v-if="detalle" @click.self="detalle = null">
     <div class="cajon-contenido">
       <button class="cerrar" @click="detalle = null">✕</button>
-      <h2>{{ detalle.titulo }}</h2>
+      <h2>
+        <span class="punto" :style="{ background: detalle.cat.color }"></span>
+        {{ detalle.titulo }}
+      </h2>
       <p class="s-servicio">{{ detalle.servicio }} · clase {{ detalle.clase }}</p>
+      <p class="s-cat" :style="{ color: detalle.cat.color }">{{ detalle.cat.nombre }}</p>
 
       <nav class="pestanas chicas">
         <button v-for="t in ['Qué es', 'Cómo lo creamos', 'Cómo está ahora']"

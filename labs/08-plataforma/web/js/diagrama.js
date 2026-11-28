@@ -59,3 +59,16 @@ export function ordenar(filas) {
   return [...filas].sort((a, b) =>
     String(a.momento).localeCompare(String(b.momento)));
 }
+
+// La banda de color del borde superior de cada caja. Es un path y no un
+// rect porque tiene que llevar las dos esquinas de arriba redondeadas
+// igual que la caja (rx=12) y las dos de abajo en pico. Un rect con rx
+// redondearía las cuatro.
+export function banda(n, alto = 15, r = 12) {
+  const { x, y, w } = n;
+  return `M ${x} ${y + alto} L ${x} ${y + r}` +
+         ` Q ${x} ${y} ${x + r} ${y}` +
+         ` L ${x + w - r} ${y}` +
+         ` Q ${x + w} ${y} ${x + w} ${y + r}` +
+         ` L ${x + w} ${y + alto} Z`;
+}

@@ -28,6 +28,42 @@ Lo importante es **qué rama no se enciende**. Si el nivel va bajo, la rama de
 la alarma se queda apagada: ahí estás viendo un `WHERE` funcionar, no leyendo
 sobre él.
 
+### Los colores son los de AWS, y dicen algo
+
+Cada caja lleva una banda con su **categoría**, pintada con el color oficial
+que AWS le da en sus *Architecture Icons*. No es decoración: es la misma
+señal que vas a ver en la consola, en la documentación y en cualquier
+diagrama de arquitectura que te encuentres.
+
+| Color | Categoría | Quién la lleva aquí |
+|---|---|---|
+| 🟢 `#7AA116` | Internet of Things | IoT Core y sus tres reglas |
+| 🟢 `#7AA116` | Storage | S3 |
+| 🟣 `#C925D1` | Database | DynamoDB |
+| 🟠 `#ED7100` | Compute | las dos Lambda |
+| 🩷 `#E7157B` | Application Integration | SNS |
+| 🩷 `#E7157B` | Management & Governance | CloudWatch |
+| ⬜ gris | — | tus dos cajas, que no son AWS |
+
+Hay dos cosas en esa tabla que parecen erratas y no lo son, y las dos
+enseñan lo mismo: **el color es de la categoría, no del servicio.**
+
+- **IoT Core y S3 comparten verde.** «Internet of Things» y «Storage» tienen
+  el mismo color en la paleta de AWS.
+- **El naranja no significa «Lambda»**, significa «Compute». Una EC2 sería
+  igual de naranja.
+
+Por eso la banda lleva el nombre escrito: sin él, dos verdes distintos
+parecen un fallo del dibujo.
+
+Las reglas van en el verde de IoT Core pero **de raya discontinua**, porque
+no son un servicio aparte: son una función de IoT Core.
+
+> La tabla está en `CATEGORIAS`, en `arquitectura.py`, y sale de
+> `source/AWSCommon.puml` del repositorio `awslabs/aws-icons-for-plantuml`,
+> que es donde AWS publica los valores del paquete oficial de iconos. En el
+> CSS no hay ni un color de servicio escrito.
+
 El mismo dibujo tiene **tres modos**:
 
 | Modo | Qué enseña |

@@ -1,7 +1,7 @@
 // El pegamento: pide el modelo, dibuja, escucha los eventos y abre el
 // detalle de cada caja.
 
-import { ruta, medio, curva, ordenar } from "./diagrama.js";
+import { ruta, medio, curva, ordenar, banda } from "./diagrama.js";
 
 const { createApp } = Vue;
 
@@ -19,6 +19,7 @@ createApp({
       nodos: [],
       aristas: [],
       lienzo: { w: 1200, h: 640 },
+      leyenda: [],
       equipo: "",
       demo: false,
       motivo: "",
@@ -122,6 +123,7 @@ createApp({
     this.nodos = a.nodos;
     this.aristas = a.aristas;
     this.lienzo = a.lienzo;
+    this.leyenda = a.leyenda;
     this.equipo = a.equipo;
     this.demo = a.demo;
     this.motivo = a.motivo;
@@ -137,6 +139,8 @@ createApp({
   },
 
   methods: {
+    banda,
+
     ajustar(d) {
       this.tamano = Math.min(170, Math.max(70, this.tamano + d));
       document.getElementById("app").style.zoom = this.tamano / 100;

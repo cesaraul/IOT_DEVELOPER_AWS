@@ -112,26 +112,35 @@ main { padding: 18px 22px 60px; }
    escrita en dos sitios. */
 .lienzo svg { width: 100%; height: auto; display: block; }
 
+/* El color de cada caja llega en la variable --c, que la pone el
+   atributo style desde el modelo. Aquí no hay ni un color de servicio
+   escrito: si mañana AWS cambia el naranja de Compute, se cambia en
+   arquitectura.py y no se toca esta hoja. */
 .nodo { cursor: pointer; }
-.nodo rect { fill: var(--papel); stroke: var(--borde); stroke-width: 2; transition: all .15s; }
-.nodo .t1 { font-size: 16px; font-weight: 700; text-anchor: middle; fill: var(--texto); }
-.nodo .t2 { font-size: 11px; text-anchor: middle; fill: var(--suave); font-family: var(--mono); }
-.nodo .t3 { font-size: 10.5px; text-anchor: middle; fill: var(--suave); }
+.nodo rect {
+  fill: var(--papel); stroke: var(--c, var(--borde));
+  stroke-width: 2.5; transition: all .15s;
+}
+.nodo .banda { fill: var(--c, var(--borde)); stroke: none; }
+/* El rótulo de la categoría va en blanco sobre la banda. Todos los
+   colores de la paleta de AWS son lo bastante oscuros para aguantar
+   texto blanco; el gris de «no es AWS» también. */
+.nodo .cat {
+  font-size: 8.5px; font-weight: 700; text-anchor: middle; fill: #ffffff;
+  letter-spacing: .9px; text-transform: uppercase;
+}
+.nodo .t1 { font-size: 15.5px; font-weight: 700; text-anchor: middle; fill: var(--texto); }
+.nodo .t2 { font-size: 10.5px; text-anchor: middle; fill: var(--suave); font-family: var(--mono); }
+.nodo .t3 { font-size: 10px; text-anchor: middle; fill: var(--suave); }
 
-.nodo.tuyo    rect { fill: var(--acento-claro); stroke: var(--acento); }
-.nodo.tuyo    .t1  { fill: var(--acento); }
-.nodo.aws     rect { fill: var(--mqtt-claro); stroke: var(--mqtt); stroke-width: 3; }
-.nodo.aws     .t1  { fill: var(--mqtt-osc); }
-.nodo.regla   rect { stroke: var(--mqtt); stroke-dasharray: 6 4; }
-.nodo.regla   .t1  { fill: var(--mqtt-osc); }
-.nodo.almacen rect { fill: var(--oscuro); stroke: var(--oscuro); }
-.nodo.almacen .t1  { fill: #ffffff; }
-.nodo.almacen .t2, .nodo.almacen .t3 { fill: #8fd6d0; }
-.nodo.codigo  rect { fill: var(--mqtt); stroke: var(--mqtt); }
-.nodo.codigo  .t1  { fill: #ffffff; }
-.nodo.codigo  .t2, .nodo.codigo .t3 { fill: #cdeae6; }
-.nodo.aviso   rect { fill: var(--aviso-claro); stroke: var(--aviso); }
-.nodo.aviso   .t1  { fill: var(--aviso); }
+/* La familia ya no pone color: solo la forma, que dice otra cosa. */
+
+/* Las reglas van de raya discontinua porque no son un servicio aparte:
+   son una función de IoT Core. Por eso llevan su mismo verde. */
+.nodo.regla rect { stroke-dasharray: 7 4; }
+
+/* Tus dos cajas, en gris y sin relleno de color: ahí no llega AWS. */
+.nodo.tuyo rect { stroke-dasharray: 2 3; stroke-width: 2; }
 
 .nodo:hover rect { stroke-width: 4; }
 .nodo.elegido rect { stroke: var(--acento); stroke-width: 4; }
@@ -163,12 +172,15 @@ main { padding: 18px 22px 60px; }
 .pista-modo { font-size: 13.5px; color: var(--aviso); }
 
 /* La caja que quitamos: tachada y apagada. */
+/* La banda entra en los tres apagados igual que el rectángulo. Si se
+   queda fuera, la caja que acabas de quitar se apaga entera menos su
+   franja de color, que es justo lo que más se ve. */
 .nodo.quitado rect { opacity: .25; stroke-dasharray: 5 4; }
-.nodo.quitado text { opacity: .3; }
+.nodo.quitado text, .nodo.quitado .banda { opacity: .3; }
 
 /* Deja de funcionar. */
 .nodo.caido rect { stroke: var(--grave) !important; stroke-width: 3.5; opacity: .55; }
-.nodo.caido text { opacity: .6; }
+.nodo.caido text, .nodo.caido .banda { opacity: .6; }
 
 /* Sigue en pie pero sin datos nuevos. */
 .nodo.afectado rect { stroke: var(--aviso) !important; stroke-width: 3; stroke-dasharray: 7 4; }
@@ -210,12 +222,8 @@ main { padding: 18px 22px 60px; }
 }
 .tarjeta-servicio:hover { border-color: var(--mqtt); }
 .cabecera-servicio { display: flex; align-items: center; gap: 10px; }
-.punto { width: 12px; height: 12px; border-radius: 50%; flex: none; background: var(--borde); }
-.punto.tuyo { background: var(--acento); }
-.punto.aws, .punto.codigo { background: var(--mqtt); }
-.punto.regla { background: var(--mqtt); opacity: .5; }
-.punto.almacen { background: var(--oscuro); }
-.punto.aviso { background: var(--aviso); }
+.punto { width: 16px; height: 16px; border-radius: 5px; flex: none; background: var(--borde); }
+.s-cat { font-size: 10.5px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; margin-top: 2px; }
 .s-titulo { font-size: 17px; font-weight: 700; }
 .s-servicio { font-size: 12px; color: var(--suave); font-family: var(--mono); }
 .s-clase { margin-left: auto; font-size: 12px; color: var(--suave); }
@@ -287,3 +295,25 @@ table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--borde); white-space: nowrap; }
 th { font-family: var(--mono); font-size: 12.5px; color: var(--mqtt); }
 td { font-family: var(--mono); }
+
+/* ------------------------------------------------------- leyenda */
+/* El color lo pone el style en línea desde el modelo, igual que en las
+   cajas: aquí solo está la forma. */
+.leyenda {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px;
+  margin: 12px 0 0; padding: 11px 14px;
+  background: var(--papel); border: 1px solid var(--borde); border-radius: 11px;
+}
+.l-item {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 12.5px; font-weight: 700; color: var(--texto);
+  text-transform: uppercase; letter-spacing: .5px;
+}
+.l-color { width: 15px; height: 15px; border-radius: 4px; flex: none; }
+.l-nota {
+  flex-basis: 100%; font-size: 13px; color: var(--suave);
+  border-top: 1px solid var(--borde); padding-top: 9px; margin-top: 2px;
+}
+
+/* El punto del título del cajón, alineado con el texto. */
+.cajon-contenido h2 { display: flex; align-items: center; gap: 10px; }
