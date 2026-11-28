@@ -28,7 +28,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 import arquitectura
 
-NOMBRE = os.environ.get("NOMBRE_OBJETO", "demo-clase3")
+NOMBRE = os.environ.get("NOMBRE_OBJETO", "mi-dispositivo")
 REGION = os.environ.get("AWS_REGION", "us-east-2")
 WEB = "/srv/web"
 PUERTO = 80

@@ -8,6 +8,12 @@ name: plataforma-iot
 # Va en el 8083 porque los otros tres ya están cogidos: 8080 el simulador
 # de reglas (clase 5), 8081 el constructor de plantillas (clase 6) y 8082
 # el panel (clase 7).
+#
+# ANTES DE LEVANTARLO: copia .env.example a .env y pon ahí TU nombre de
+# equipo. Aquí no hay ningún nombre escrito a mano a propósito. Con un
+# nombre fijo, el de quien escribió el archivo, cualquier otra persona
+# busca una tabla que no está en su cuenta, la plataforma se va a modo
+# demostración y parece que la herramienta es así.
 
 services:
   plataforma:
@@ -17,13 +23,25 @@ services:
       - "8083:80"
 
     environment:
-      # Tu equipo, el mismo de todas las clases.
-      NOMBRE_OBJETO: demo-clase3
-      AWS_REGION: us-east-2
-      # El perfil del curso. Si lo dejas vacío usa las credenciales por
-      # defecto; si no hay ninguna, la plataforma arranca en modo
+      # Todo esto sale de tu .env. Lo de después de ':-' es solo el valor
+      # por defecto si no lo pones, y es el mismo que trae la plantilla
+      # del curso.
+      #
+      # Tu equipo, el mismo de todas las clases. De este nombre salen
+      # los de la tabla, el bucket, el tema y las reglas, así que si no
+      # coincide con el que desplegaste, no cuadra ni uno.
+      NOMBRE_OBJETO: ${DISPOSITIVO_ID:-mi-dispositivo}
+      AWS_REGION: ${AWS_REGION:-us-east-2}
+
+      # El perfil del curso. Se llama PERFIL_AWS y no AWS_PROFILE a
+      # propósito: Compose da prioridad a las variables del sistema
+      # sobre las del .env, así que si el alumno tiene un AWS_PROFILE
+      # puesto en su terminal para otra cuenta, se colaría aquí y leería
+      # la cuenta equivocada sin enterarse.
+      #
+      # Si no hay credenciales, la plataforma arranca en modo
       # demostración y sigue funcionando.
-      AWS_PROFILE: curso
+      AWS_PROFILE: ${PERFIL_AWS:-curso}
       PLANTILLA: /plantilla/laboratorio.yaml
 
     volumes:

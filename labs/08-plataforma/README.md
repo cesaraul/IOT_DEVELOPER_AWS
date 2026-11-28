@@ -5,6 +5,37 @@ pantalla para que veas **el conjunto**, y sobre todo para que veas **cómo se
 sostiene**: qué autoriza cada flecha, qué línea de YAML creó cada caja y qué
 hay de verdad en tu cuenta ahora mismo.
 
+## Para levantarlo
+
+**1. Di quién eres.** Copia el archivo de ejemplo y pon tu nombre de equipo:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+En macOS o Linux, `cp .env.example .env`.
+
+Dentro, `DISPOSITIVO_ID` es **el mismo nombre de siempre**: el que pusiste en
+`NombreObjeto` al desplegar la plantilla, y el que lleva tu dispositivo en su
+propio `.env`. De ese nombre salen todos los demás:
+
+```
+objeto     mi-dispositivo
+tabla      mi-dispositivo-telemetria
+bucket     mi-dispositivo-telemetria-<tu número de cuenta>
+tema SNS   mi-dispositivo-alarmas
+lambdas    mi-dispositivo-alarma  ·  mi-dispositivo-api
+reglas     mi_dispositivo_guardar  ·  _alarmas  ·  _metricas
+```
+
+> **Este paso no es opcional.** Si el nombre no coincide con el que
+> desplegaste, la plataforma busca recursos que no existen y te sale todo con
+> cruces rojas aunque tu cuenta esté perfecta. Y si no encuentra ni la tabla,
+> arranca en **modo demostración** con datos inventados: lo avisa arriba en
+> naranja, pero es fácil no mirarlo y pensar que la herramienta es así.
+
+**2. Levántalo.**
+
 ```bash
 docker compose up
 ```

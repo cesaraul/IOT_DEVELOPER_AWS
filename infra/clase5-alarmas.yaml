@@ -11,7 +11,7 @@ Parameters:
 
   NombreObjeto:
     Type: String
-    Default: demo-clase3
+    Default: mi-dispositivo
     AllowedPattern: "[a-z0-9-]+"
     Description: El mismo de las clases anteriores.
 
