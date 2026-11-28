@@ -19,27 +19,38 @@ PLANTILLA = os.environ.get("PLANTILLA", "/plantilla/laboratorio.yaml")
 # ---------------------------------------------------------------------
 #  Los colores, que son los de AWS
 # ---------------------------------------------------------------------
-#  No los elegimos nosotros: son los de las AWS Architecture Icons. Y
-#  lo importante es que pintan la CATEGORÍA del servicio, no el
-#  servicio. Eso explica dos cosas que si no parecen un error:
+#  Salen de las AWS Architecture Icons, y pintan la CATEGORÍA del
+#  servicio, no el servicio. Eso explica algo que si no parece un
+#  error: las dos Lambda son del mismo naranja que tendría una EC2,
+#  porque el naranja no significa «Lambda», significa «Compute».
 #
-#    · IoT Core y S3 son del mismo verde. No se nos fue la mano:
-#      «Internet of Things» y «Storage» comparten color en AWS.
-#    · Las dos Lambda son del mismo naranja que tendría una EC2. El
-#      naranja no significa «Lambda», significa «Compute».
+#  PERO la paleta oficial reutiliza colores entre categorías, y eso en
+#  un aula no vale. Con los colores tal cual, IoT Core y S3 salían del
+#  mismo verde, y SNS y CloudWatch del mismo rosa, así que dos cajas
+#  distintas se leían como la misma cosa. Donde pasaba eso, la segunda
+#  categoría lleva un tono más oscuro de su propio color: sigue siendo
+#  reconocible como de la familia, pero ya no se confunde con la otra.
+#  Los dos tonos derivados van marcados abajo.
 #
-#  Los valores salen de source/AWSCommon.puml de awslabs/aws-icons-for-
-#  plantuml, que es donde AWS publica la tabla del paquete oficial de
-#  iconos.
+#  Las tres reglas SÍ comparten el verde de IoT Core, y eso se queda
+#  así a propósito: no son servicios aparte, viven dentro de IoT Core.
+#  Por eso además van de raya discontinua.
+#
+#  Los valores oficiales salen de source/AWSCommon.puml de awslabs/
+#  aws-icons-for-plantuml, que es donde AWS publica la tabla del
+#  paquete oficial de iconos.
 # ---------------------------------------------------------------------
 
 CATEGORIAS = {
     "iot":            {"nombre": "Internet of Things",      "color": "#7AA116"},
-    "almacenamiento": {"nombre": "Storage",                 "color": "#7AA116"},
+    # Derivado: el oficial de Storage es el mismo #7AA116 de IoT.
+    "almacenamiento": {"nombre": "Storage",                 "color": "#2D6A4F"},
     "basededatos":    {"nombre": "Database",                "color": "#C925D1"},
     "computo":        {"nombre": "Compute",                 "color": "#ED7100"},
     "integracion":    {"nombre": "Application Integration", "color": "#E7157B"},
-    "gestion":        {"nombre": "Management & Governance",  "color": "#E7157B"},
+    # Derivado: el oficial de Management & Governance es el mismo
+    # #E7157B de Application Integration.
+    "gestion":        {"nombre": "Management & Governance",  "color": "#A4116B"},
     # Tus dos cajas no son AWS, así que no llevan color de AWS. Es a
     # propósito: el gris marca dónde acaba la nube y empieza tu mesa.
     "tuyo":           {"nombre": "No es AWS: es tu laptop", "color": "#5C6672"},

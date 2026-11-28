@@ -35,29 +35,36 @@ que AWS le da en sus *Architecture Icons*. No es decoración: es la misma
 señal que vas a ver en la consola, en la documentación y en cualquier
 diagrama de arquitectura que te encuentres.
 
-| Color | Categoría | Quién la lleva aquí |
-|---|---|---|
-| 🟢 `#7AA116` | Internet of Things | IoT Core y sus tres reglas |
-| 🟢 `#7AA116` | Storage | S3 |
-| 🟣 `#C925D1` | Database | DynamoDB |
-| 🟠 `#ED7100` | Compute | las dos Lambda |
-| 🩷 `#E7157B` | Application Integration | SNS |
-| 🩷 `#E7157B` | Management & Governance | CloudWatch |
-| ⬜ gris | — | tus dos cajas, que no son AWS |
+| Color | Categoría | Quién la lleva aquí | |
+|---|---|---|---|
+| 🟢 `#7AA116` | Internet of Things | IoT Core y sus tres reglas | oficial |
+| 🟩 `#2D6A4F` | Storage | S3 | **derivado** |
+| 🟣 `#C925D1` | Database | DynamoDB | oficial |
+| 🟠 `#ED7100` | Compute | las dos Lambda | oficial |
+| 🩷 `#E7157B` | Application Integration | SNS | oficial |
+| 🟥 `#A4116B` | Management & Governance | CloudWatch | **derivado** |
+| ⬜ `#5C6672` | — | tus dos cajas, que no son AWS | — |
 
-Hay dos cosas en esa tabla que parecen erratas y no lo son, y las dos
-enseñan lo mismo: **el color es de la categoría, no del servicio.**
+**El color es de la categoría, no del servicio.** Eso explica lo que si no
+parece una errata: el naranja no significa «Lambda», significa «Compute».
+Una EC2 sería igual de naranja.
 
-- **IoT Core y S3 comparten verde.** «Internet of Things» y «Storage» tienen
-  el mismo color en la paleta de AWS.
-- **El naranja no significa «Lambda»**, significa «Compute». Una EC2 sería
-  igual de naranja.
+### Por qué dos colores están marcados como «derivado»
 
-Por eso la banda lleva el nombre escrito: sin él, dos verdes distintos
-parecen un fallo del dibujo.
+La paleta oficial **reutiliza colores entre categorías**. Tal cual, «Storage»
+sale del mismo verde que «Internet of Things», y «Management & Governance»
+del mismo rosa que «Application Integration». En un diagrama de referencia da
+igual; proyectado en un aula, no: dos cajas distintas se leen como la misma
+cosa.
 
-Las reglas van en el verde de IoT Core pero **de raya discontinua**, porque
-no son un servicio aparte: son una función de IoT Core.
+Donde pasaba eso, la segunda categoría lleva **un tono más oscuro de su propio
+color**. Sigue reconociéndose como de la familia, pero ya no se confunde. Son
+los dos únicos valores que no vienen tal cual de AWS, y por eso están marcados
+en la tabla.
+
+Las reglas **sí** comparten el verde de IoT Core, y eso se queda así: no son un
+servicio aparte, son una función de IoT Core. Por eso además van **de raya
+discontinua**.
 
 > La tabla está en `CATEGORIAS`, en `arquitectura.py`, y sale de
 > `source/AWSCommon.puml` del repositorio `awslabs/aws-icons-for-plantuml`,
