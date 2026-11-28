@@ -372,6 +372,21 @@ main { padding: 18px 22px 60px; }
   margin: 0; color: var(--grave); font-weight: 600; font-size: 14px;
   background: var(--acento-claro); border-radius: 9px; padding: 9px 11px;
 }
+/* Lo que sí hay cuando el nombre esperado falta. Va en ámbar y no en
+   rojo a propósito: no es un fallo más, es la pista que lo explica. */
+.pero-hay {
+  margin: 9px 0 0; font-size: 13.5px;
+  background: var(--aviso-claro); border-left: 3px solid var(--aviso);
+  border-radius: 8px; padding: 9px 11px;
+}
+.pero-hay code {
+  display: inline-block; font-size: 12.5px; margin: 5px 6px 0 0;
+  background: var(--papel); border: 1px solid var(--borde);
+  border-radius: 5px; padding: 1px 6px; word-break: break-all;
+}
+.pero-hay p { margin: 8px 0 0; }
+.pero-hay.vacio { color: var(--suave); }
+
 .direccion .para { font-size: 14px; margin: 10px 0 0; flex: 1; }
 
 .pie-direccion {

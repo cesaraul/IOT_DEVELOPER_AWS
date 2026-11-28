@@ -329,7 +329,26 @@
               {{ textoCopiar(d.titulo) }}
             </button>
           </div>
-          <p class="sin-valor" v-else>✕ {{ d.motivo }}</p>
+          <template v-else>
+            <p class="sin-valor">✕ {{ d.motivo }}</p>
+            <!-- Sin esto, la cruz roja tapa dos cosas distintas: que no
+                 hayas creado el recurso, o que lo crearas con otro
+                 nombre. El arreglo es el contrario en cada caso. -->
+            <div class="pero-hay" v-if="d.hay && d.hay.length">
+              <strong>Del mismo tipo sí tienes:</strong>
+              <code v-for="n in d.hay" :key="n">{{ n }}</code>
+              <p>
+                Míralos antes de crear nada. <strong>Si alguno es el
+                tuyo con otro nombre</strong>, no te falta crearlo: eso
+                es deriva, y se arregla renombrando o corrigiendo la
+                plantilla. Si ninguno lo es, entonces sí está sin crear.
+              </p>
+            </div>
+            <p class="pero-hay vacio" v-else>
+              Y no hay ninguno de este tipo en la cuenta, así que esto
+              está sin crear.
+            </p>
+          </template>
 
           <p class="para">{{ d.para }}</p>
 

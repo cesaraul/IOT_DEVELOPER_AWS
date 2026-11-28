@@ -280,14 +280,34 @@ def _consola(ruta, region=REGION, global_=False):
     return f"https://{sub}console.aws.amazon.com/{ruta}"
 
 
-def direccion(titulo, para, comando, fn, consola=None, esperaba=None):
+def direccion(titulo, para, comando, fn, consola=None, esperaba=None,
+              parecidos=None):
     """Una ficha. Si el recurso no está, lo dice y no revienta: media
     clase 8 consiste justamente en ver qué falta.
 
     «esperaba» es el nombre que se buscó. Importa decirlo: «no existe»
     a secas hace pensar que no creaste el recurso, cuando lo normal es
     que lo crearas a mano con otro nombre. Eso es deriva, y solo se ve
-    si enseñas el nombre que la plantilla esperaba encontrar."""
+    si enseñas el nombre que la plantilla esperaba encontrar.
+
+    «parecidos» va un paso más allá y es lo que de verdad resuelve la
+    duda. Una cruz roja tapa DOS situaciones que no se parecen en nada:
+
+      · no hay nada de ese tipo en la cuenta → te falta crearlo;
+      · hay uno, pero con otro nombre → lo creaste a mano y la
+        plantilla no lo encuentra.
+
+    La segunda es la normal, y la que hay que saber distinguir, porque
+    el arreglo es el contrario: en una creas, en la otra renombras o
+    corriges la plantilla. Así que cuando falta, se lista lo que SÍ hay
+    del mismo tipo y se deja que el alumno lo vea él mismo.
+
+    OJO: esto enseña la evidencia, NO saca la conclusión, y la página
+    está redactada en consecuencia. Que haya una Lambda no quiere decir
+    que sea tu API con otro nombre: en esta misma cuenta la única que
+    hay es la de alarmas, que no tiene nada que ver. Una pista que
+    afirma de más es peor que ninguna, porque manda al alumno a
+    renombrar algo que no era."""
     f = {"titulo": titulo, "para": para, "comando": comando, "consola": consola}
     try:
         f["valor"] = fn()
@@ -299,6 +319,15 @@ def direccion(titulo, para, comando, fn, consola=None, esperaba=None):
         if nombre in NO_ESTA:
             f["motivo"] = (f"no encuentro «{esperaba}» en tu cuenta" if esperaba
                            else "todavía no existe en tu cuenta")
+            if parecidos:
+                try:
+                    # Diez y no más: si hay sesenta tablas, la lista deja
+                    # de ser una pista y pasa a ser ruido.
+                    hay = [x for x in parecidos() if x != esperaba][:10]
+                    if hay:
+                        f["hay"] = hay
+                except Exception:
+                    pass
         elif nombre in SIN_PERMISO:
             f["motivo"] = "tu usuario no tiene permiso para consultarlo"
         else:
@@ -335,6 +364,21 @@ def cuenta():
     def bucket():
         s.client("s3").head_bucket(Bucket=_modo["bucket"])
         return _modo["bucket"]
+
+    # Lo que SÍ hay de cada tipo, para cuando el nombre esperado falta.
+    def temas_que_hay():
+        return [t["TopicArn"].rsplit(":", 1)[-1]
+                for t in s.client("sns").list_topics()["Topics"]]
+
+    def lambdas_que_hay():
+        return [f["FunctionName"]
+                for f in s.client("lambda").list_functions()["Functions"]]
+
+    def tablas_que_hay():
+        return s.client("dynamodb").list_tables()["TableNames"]
+
+    def buckets_que_hay():
+        return [b["Name"] for b in s.client("s3").list_buckets()["Buckets"]]
 
     # Los roles no se adivinan por el nombre: se leen de las propias
     # reglas, que es donde está escrito cuál asumen de verdad.
@@ -379,7 +423,7 @@ def cuenta():
                 "aws sns list-topics",
                 tema_sns,
                 _consola("sns/v3/home?region=%s#/topics" % REGION),
-                f"{NOMBRE}-alarmas"),
+                f"{NOMBRE}-alarmas", temas_que_hay),
             direccion(
                 "Dirección HTTPS de la API",
                 "La Function URL de la clase 7, la que se pega en el panel. "
@@ -387,7 +431,7 @@ def cuenta():
                 f"aws lambda get-function-url-config --function-name {NOMBRE}-api",
                 url_api,
                 _consola("lambda/home?region=%s#/functions/%s-api" % (REGION, NOMBRE)),
-                f"{NOMBRE}-api"),
+                f"{NOMBRE}-api", lambdas_que_hay),
             direccion(
                 "Tabla de DynamoDB (ARN)",
                 "Donde está el «cómo está ahora». El ARN es lo que pide un rol "
@@ -395,7 +439,7 @@ def cuenta():
                 f"aws dynamodb describe-table --table-name {TABLA}",
                 arn_tabla,
                 _consola("dynamodbv2/home?region=%s#table?name=%s" % (REGION, TABLA)),
-                TABLA),
+                TABLA, tablas_que_hay),
             direccion(
                 "Bucket de S3",
                 "El histórico. Lleva el número de cuenta dentro del nombre "
@@ -404,7 +448,7 @@ def cuenta():
                 "aws s3 ls",
                 bucket,
                 _consola("s3/buckets/%s?region=%s" % (_modo["bucket"], REGION)),
-                _modo["bucket"]),
+                _modo["bucket"], buckets_que_hay),
             direccion(
                 "Roles de IAM que usan tus reglas",
                 "Una regla no tiene permisos propios: asume un rol. Estos son "
