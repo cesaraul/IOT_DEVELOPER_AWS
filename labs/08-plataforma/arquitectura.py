@@ -50,8 +50,23 @@ CATEGORIAS = {
 #  Las cajas
 # ---------------------------------------------------------------------
 #  x, y, w, h están en el mismo sistema que el viewBox del SVG
-#  (1200 x 640). Las coordenadas viven aquí y no en el JavaScript para
-#  que mover una caja sea tocar un archivo, no dos.
+#  (ver «lienzo», abajo). Las coordenadas viven aquí y no en el
+#  JavaScript para que mover una caja sea tocar un archivo, no dos.
+#
+#  LA SEPARACIÓN ENTRE COLUMNAS NO ES ESTÉTICA. En el hueco entre dos
+#  columnas va la etiqueta de la flecha, así que el hueco tiene que ser
+#  más ancho que la etiqueta más larga que pase por ahí. Si acercas dos
+#  columnas, el texto se sale por los dos lados y se mete debajo de las
+#  cajas. Los huecos de ahora son:
+#
+#    tuyo → IoT Core    74 px   ("MQTT/TLS")
+#    IoT Core → reglas  96 px   ("WHERE alarma", la más larga de su hueco)
+#    reglas → almacenes 103 px  ("PutMetricData")
+#    almacenes → SNS    92 px   ("Publish")
+#
+#  En el modo «qué lo autoriza» las etiquetas son frases enteras y no
+#  caben de ninguna manera: esas se parten en varias líneas solas, en
+#  diagrama.js. El hueco sigue mandando, pero sobre el ancho de línea.
 # ---------------------------------------------------------------------
 
 NODOS = [
@@ -79,9 +94,9 @@ NODOS = [
     {
         "id": "iotcore",
         "titulo": "AWS IoT Core",
-        "servicio": "AWS::IoT::Thing · AWS::IoT::Policy",
+        "servicio": "AWS::IoT::Thing · Policy",
         "clase": 3,
-        "x": 236, "y": 150, "w": 168, "h": 74,
+        "x": 256, "y": 150, "w": 168, "h": 74,
         "familia": "aws",
         "categoria": "iot",
         "que_es": (
@@ -103,7 +118,7 @@ NODOS = [
         "titulo": "Regla: guardar",
         "servicio": "AWS::IoT::TopicRule",
         "clase": 6,
-        "x": 456, "y": 44, "w": 172, "h": 74,
+        "x": 520, "y": 44, "w": 172, "h": 74,
         "familia": "regla",
         "categoria": "iot",
         "que_es": (
@@ -124,7 +139,7 @@ NODOS = [
         "titulo": "Regla: alarmas",
         "servicio": "AWS::IoT::TopicRule",
         "clase": 5,
-        "x": 456, "y": 180, "w": 172, "h": 74,
+        "x": 520, "y": 180, "w": 172, "h": 74,
         "familia": "regla",
         "categoria": "iot",
         "que_es": (
@@ -144,7 +159,7 @@ NODOS = [
         "titulo": "Regla: métrica",
         "servicio": "AWS::IoT::TopicRule",
         "clase": 7,
-        "x": 456, "y": 316, "w": 172, "h": 74,
+        "x": 520, "y": 316, "w": 172, "h": 74,
         "familia": "regla",
         "categoria": "iot",
         "que_es": (
@@ -164,7 +179,7 @@ NODOS = [
         "titulo": "DynamoDB",
         "servicio": "AWS::DynamoDB::Table",
         "clase": 6,
-        "x": 696, "y": 20, "w": 158, "h": 74,
+        "x": 795, "y": 24, "w": 158, "h": 74,
         "familia": "almacen",
         "categoria": "basededatos",
         "que_es": (
@@ -185,7 +200,7 @@ NODOS = [
         "titulo": "S3",
         "servicio": "AWS::S3::Bucket",
         "clase": 6,
-        "x": 696, "y": 106, "w": 158, "h": 74,
+        "x": 795, "y": 122, "w": 158, "h": 74,
         "familia": "almacen",
         "categoria": "almacenamiento",
         "que_es": (
@@ -205,7 +220,7 @@ NODOS = [
         "titulo": "Lambda: avisar",
         "servicio": "AWS::Lambda::Function",
         "clase": 5,
-        "x": 696, "y": 196, "w": 158, "h": 74,
+        "x": 795, "y": 220, "w": 158, "h": 74,
         "familia": "codigo",
         "categoria": "computo",
         "que_es": (
@@ -225,7 +240,7 @@ NODOS = [
         "titulo": "SNS → tu correo",
         "servicio": "AWS::SNS::Topic · Subscription",
         "clase": 5,
-        "x": 930, "y": 196, "w": 158, "h": 74,
+        "x": 1120, "y": 220, "w": 205, "h": 74,
         "familia": "aviso",
         "categoria": "integracion",
         "que_es": (
@@ -245,7 +260,7 @@ NODOS = [
         "titulo": "CloudWatch",
         "servicio": "Métricas y registros",
         "clase": 7,
-        "x": 696, "y": 316, "w": 180, "h": 74,
+        "x": 795, "y": 316, "w": 180, "h": 74,
         "familia": "aviso",
         "categoria": "gestion",
         "que_es": (
@@ -264,7 +279,7 @@ NODOS = [
         "titulo": "Lambda: la API",
         "servicio": "AWS::Lambda::Function · Url",
         "clase": 7,
-        "x": 456, "y": 470, "w": 172, "h": 74,
+        "x": 520, "y": 470, "w": 190, "h": 74,
         "familia": "codigo",
         "categoria": "computo",
         "que_es": (
@@ -337,9 +352,9 @@ ARISTAS = [
 
     {"de": "navegador", "a": "api", "etiqueta": "HTTPS",
      "autoriza": "Nadie: AuthType NONE. La URL es pública", "rama": "consulta"},
-    {"de": "api", "a": "dynamodb", "etiqueta": "Query",
+    {"de": "api", "a": "dynamodb", "etiqueta": "Query", "via": "pasillo",
      "autoriza": "Rol de IAM de la API (solo lectura)", "rama": "consulta"},
-    {"de": "api", "a": "s3", "etiqueta": "GetObject",
+    {"de": "api", "a": "s3", "etiqueta": "GetObject", "via": "pasillo",
      "autoriza": "Rol de IAM de la API (solo lectura)", "rama": "consulta"},
 ]
 
@@ -509,5 +524,12 @@ def para_la_pagina():
         "leyenda": leyenda(),
         # El alto va justo por debajo de la caja más baja (544) más un
         # respiro para las etiquetas que cuelgan encima de los nodos.
-        "lienzo": {"w": 1200, "h": 568},
+        #
+        # «pasillo» es la columna vertical por la que suben las flechas
+        # que van hacia atrás: la API está abajo y lee de los almacenes,
+        # que están arriba. Tiene que caer en tierra de nadie, a la
+        # derecha de CloudWatch (termina en 975) y a la izquierda de SNS
+        # (empieza en 1045). Si se mete dentro de una caja, la flecha la
+        # atraviesa.
+        "lienzo": {"w": 1400, "h": 568, "pasillo": 1045},
     }

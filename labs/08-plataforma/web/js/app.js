@@ -1,7 +1,7 @@
 // El pegamento: pide el modelo, dibuja, escucha los eventos y abre el
 // detalle de cada caja.
 
-import { ruta, medio, curva, ordenar, banda } from "./diagrama.js";
+import { ruta, medio, curva, ordenar, banda, hueco, partir } from "./diagrama.js";
 
 const { createApp } = Vue;
 
@@ -18,7 +18,7 @@ createApp({
 
       nodos: [],
       aristas: [],
-      lienzo: { w: 1200, h: 640 },
+      lienzo: { w: 1280, h: 568, pasillo: 1000 },
       leyenda: [],
       equipo: "",
       demo: false,
@@ -54,13 +54,29 @@ createApp({
     aristasDibujo() {
       const por = {};
       this.nodos.forEach((n) => (por[n.id] = n));
+      // El texto de la etiqueta se parte AQUÍ y no en la plantilla
+      // porque depende del modo: en «qué lo autoriza» son frases
+      // enteras y hay que repartirlas en varias líneas para que quepan
+      // en el hueco entre columnas. Al ser un computed, Vue lo rehace
+      // solo cuando cambias de modo.
+      const L = this.lienzo;
+      const permisos = this.modo === "permisos";
       return this.aristas
         .filter((a) => por[a.de] && por[a.a])
-        .map((a, i) => ({
-          ...a,
-          d: ruta(por[a.de], por[a.a], i),
-          m: medio(por[a.de], por[a.a]),
-        }));
+        .map((a, i) => {
+          const de = por[a.de], al = por[a.a];
+          return {
+            ...a,
+            d: ruta(de, al, i, L.pasillo, a.via),
+            m: medio(de, al, L.pasillo, a.via),
+            // 5.9 y 6.2 son lo que mide un carácter de la fuente
+            // monoespaciada a 10 px y a 10,5 px, que son los dos
+            // tamaños que usa .etiqueta-arista.
+            lineas: partir(permisos ? a.autoriza : a.etiqueta,
+                           hueco(de, al, L.w, L.pasillo, a.via),
+                           permisos ? 5.9 : 6.2),
+          };
+        });
     },
 
     // Lo que le pasa a cada caja si quitamos la que está seleccionada.

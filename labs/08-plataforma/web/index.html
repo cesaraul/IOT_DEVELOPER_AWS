@@ -86,10 +86,16 @@
                   :class="['arista', { viva: ramasVivas.includes(a.rama) && !roto,
                                        muerta: aristaMuerta(a) }]"
                   :marker-end="ramasVivas.includes(a.rama) && !roto ? 'url(#pv)' : 'url(#p)'"></path>
+            <!-- La etiqueta puede ocupar varias líneas (ver «partir»
+                 en diagrama.js). Se sube media altura de bloque para
+                 que el conjunto quede centrado en el punto medio de la
+                 flecha y no colgando por debajo. -->
             <text v-for="(a, i) in aristasDibujo" :key="'t'+i"
-                  :x="a.m.x" :y="a.m.y" class="etiqueta-arista"
+                  :x="a.m.x" :y="a.m.y - (a.lineas.length - 1) * 5.75"
+                  class="etiqueta-arista"
                   :class="{ permiso: modo === 'permisos' }">
-              {{ modo === 'permisos' ? a.autoriza : a.etiqueta }}
+              <tspan v-for="(l, j) in a.lineas" :key="j"
+                     :x="a.m.x" :dy="j === 0 ? 0 : 11.5">{{ l }}</tspan>
             </text>
           </g>
 

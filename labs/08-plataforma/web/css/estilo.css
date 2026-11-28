@@ -1,7 +1,15 @@
 /* Plataforma de la clase 8. Mismo lenguaje visual que el resto del
    curso: el rojo es lo que NO es AWS, el teal es AWS. */
 
+/* Esta herramienta se proyecta en un aula, y ahí el tema oscuro pierde:
+   el cañón levanta los negros, los colores de AWS sobre fondo oscuro se
+   desvían, y el alumno que la abre en su laptop ve otra cosa distinta de
+   la que hay en la pantalla grande. Así que la página va clara siempre,
+   aunque el sistema esté en modo oscuro. El color-scheme es para que las
+   barras de desplazamiento y los controles del navegador acompañen; sin
+   él aparecen oscuros en una página clara. */
 :root {
+  color-scheme: light;
   --fondo: #f6f7f9; --papel: #ffffff; --borde: #d9dde3;
   --texto: #1b1f24; --suave: #5c6672;
   --mqtt: #0d6e6e; --mqtt-claro: #e6f5f4; --mqtt-osc: #0b5c5c;
@@ -10,17 +18,6 @@
   --grave: #b91c1c;
   --oscuro: #16202b;
   --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fondo: #14171b; --papel: #1c2026; --borde: #313841;
-    --texto: #e8ebee; --suave: #9aa5b1;
-    --mqtt: #4dd4c7; --mqtt-claro: #122524; --mqtt-osc: #7fe3d8;
-    --acento: #f2819a; --acento-claro: #2a1515;
-    --ok: #4ade80; --aviso: #fbbf24; --aviso-claro: #2a2114;
-    --grave: #f87171; --oscuro: #0f1720;
-  }
 }
 
 * { box-sizing: border-box; }

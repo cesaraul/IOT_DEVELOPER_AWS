@@ -7,11 +7,15 @@
 // izquierdo. Hacia atrás —la API, que está abajo y lee de los almacenes,
 // que están arriba— sube por un pasillo libre a la derecha y entra por
 // el lado derecho del destino.
-export function ruta(a, b, i = 0) {
+// «via» lo dice el modelo, no se adivina aquí. Las dos flechas de la
+// API van al pasillo aunque sus cajas de destino estén a la derecha:
+// si fueran en codo como las demás, sus etiquetas caerían en el mismo
+// hueco que la de CloudWatch y se amontonarían las tres.
+export function ruta(a, b, i = 0, pasillo = 1045, via = null) {
   const ax = a.x + a.w, ay = a.y + a.h / 2;
   const by = b.y + b.h / 2;
 
-  if (b.x >= ax) {
+  if (via !== "pasillo" && b.x >= ax) {
     if (Math.abs(ay - by) < 2) return `M${ax} ${ay} H${b.x}`;
     // El desplazamiento por índice evita que dos flechas que salen de
     // la misma caja se pisen en el tramo vertical.
@@ -19,16 +23,70 @@ export function ruta(a, b, i = 0) {
     return `M${ax} ${ay} H${m} V${by} H${b.x}`;
   }
 
-  const pasillo = 876 + (i % 3) * 16;
-  return `M${ax} ${ay} H${pasillo} V${by} H${b.x + b.w}`;
+  const p = pasillo + (i % 3) * 14;
+  return `M${ax} ${ay} H${p} V${by} H${b.x + b.w}`;
 }
 
 // Punto medio del camino, para colgar ahí la etiqueta.
-export function medio(a, b) {
+export function medio(a, b, pasillo = 1045, via = null) {
   const ax = a.x + a.w, ay = a.y + a.h / 2;
   const by = b.y + b.h / 2;
-  if (b.x >= ax) return { x: ax + (b.x - ax) / 2, y: (ay + by) / 2 - 7 };
-  return { x: 876, y: (ay + by) / 2 };
+  if (via !== "pasillo" && b.x >= ax) return { x: ax + (b.x - ax) / 2, y: (ay + by) / 2 - 7 };
+  return { x: pasillo, y: (ay + by) / 2 };
+}
+
+// Cuánto sitio hay de verdad para la etiqueta de esta flecha: el hueco
+// entre las dos cajas, menos un margen para que el texto no bese el
+// borde. Las flechas que van hacia atrás cuelgan del pasillo, y ahí el
+// espacio libre no es un hueco entre columnas sino la banda vacía a la
+// derecha del dibujo, que es más ancha.
+// En el pasillo el límite no es un hueco entre columnas: es la banda
+// vacía que queda entre CloudWatch, que acaba en 975, y SNS, que
+// empieza en 1120. Son 145 px y la etiqueta se centra en 1045, así que
+// 110 deja unos 17 px de aire a cada lado.
+export function hueco(a, b, ancho = 1400, pasillo = 1045, via = null) {
+  if (via !== "pasillo" && b.x >= a.x + a.w) {
+    return Math.max(60, b.x - (a.x + a.w) - 12);
+  }
+  return 110;
+}
+
+// Partir una etiqueta en las líneas que quepan en ese hueco.
+//
+// En el modo «qué pasa» las etiquetas son cortas (PutItem, SELECT *) y
+// casi siempre salen de una pieza. En el modo «qué lo autoriza» son
+// frases enteras —«Rol de la regla + política de recurso de la Lambda»—
+// y de una pieza se meterían por debajo de media docena de cajas. Por
+// eso se parten aquí y no se recortan: la frase completa ES el
+// contenido de ese modo, y una frase cortada con puntos suspensivos no
+// enseña nada.
+//
+// El ancho se calcula contando caracteres porque la fuente es
+// monoespaciada: en una proporcional habría que medir de verdad con
+// measureText, pero aquí cada letra ocupa lo mismo y la cuenta sale
+// exacta.
+export function partir(texto, anchoMax, anchoChar = 6.1) {
+  const porLinea = Math.max(6, Math.floor(anchoMax / anchoChar));
+  const lineas = [];
+  let actual = "";
+  for (const palabra of String(texto || "").split(/\s+/).filter(Boolean)) {
+    if (!actual) {
+      actual = palabra;
+    } else if ((actual + " " + palabra).length <= porLinea) {
+      actual += " " + palabra;
+    } else {
+      lineas.push(actual);
+      actual = palabra;
+    }
+    // Una palabra sola más larga que la línea (una ARN, un nombre de
+    // acción) se parte por donde toque: mejor cortada que desbordada.
+    while (actual.length > porLinea) {
+      lineas.push(actual.slice(0, porLinea));
+      actual = actual.slice(porLinea);
+    }
+  }
+  if (actual) lineas.push(actual);
+  return lineas.length ? lineas : [""];
 }
 
 // Una línea en SVG con los niveles que han ido llegando. Sin librerías.
