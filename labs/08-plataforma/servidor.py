@@ -267,12 +267,26 @@ class Manejador(SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    # SimpleHTTPRequestHandler manda Last-Modified y nada más. Sin un
+    # Cache-Control, el navegador aplica su heurística: se guarda el
+    # archivo durante un rato sin volver a preguntar. Y como cada
+    # archivo tiene su fecha, puede quedarse con el index.html nuevo y
+    # el app.js viejo a la vez. Eso da una página en blanco y un error
+    # que no dice nada útil («X is not a function»), y cuesta un buen
+    # rato dar con ello porque el servidor sí está sirviendo lo
+    # correcto: lo viejo está dentro del navegador.
+    #
+    # Aquí los archivos cambian entre una clase y la siguiente, así que
+    # no se guarda ninguno.
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store, must-revalidate")
+        super().end_headers()
+
     def _json(self, datos, codigo=200):
         cuerpo = json.dumps(datos).encode()
         self.send_response(codigo)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(cuerpo)))
-        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(cuerpo)
 
@@ -343,7 +357,6 @@ class Manejador(SimpleHTTPRequestHandler):
             _suscriptores.append(q)
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
-        self.send_header("Cache-Control", "no-cache")
         self.send_header("Connection", "keep-alive")
         self.end_headers()
         try:
