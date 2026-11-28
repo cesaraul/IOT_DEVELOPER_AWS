@@ -157,6 +157,66 @@ Es a propósito: el día que falle el wifi del aula, la clase continúa.
 
 ---
 
+## Si no arranca
+
+Los dos fallos de abajo no se adivinan mirando la pantalla, y los dos dan
+síntomas que apuntan al sitio equivocado. Empieza siempre por distinguir
+**«no carga nada»** de **«carga pero sale mal»**: son problemas distintos.
+
+### No carga nada
+
+El navegador dice que no puede acceder al sitio. Casi siempre es que el
+contenedor no está vivo:
+
+```bash
+docker ps -a --filter name=plataforma-iot
+```
+
+Si pone `Exited (255)`, **se reinició Docker por debajo** — una actualización
+de Docker Desktop, la laptop suspendida, o WSL reiniciado. Los contenedores no
+tienen política de reinicio, así que no vuelven solos. Se levanta otra vez:
+
+```bash
+docker compose up -d
+```
+
+Si pone `Exited (0)` lo paraste tú, y si no aparece nada es que nunca llegó a
+crearse. En los dos casos, el mismo comando.
+
+> Si te cansa levantarlo a mano, añade `restart: unless-stopped` al servicio
+> en el `docker-compose.yml`: entonces vuelve solo cuando arranque Docker, y
+> solo se queda parado si lo paras tú a propósito.
+
+Y si el contenedor está arriba pero sigue sin cargar, mira que el puerto sea
+suyo:
+
+```bash
+docker port plataforma-iot
+```
+
+### Carga, pero sale en blanco o a medias
+
+Esto es **el navegador, no el servidor**. Pasa cuando se ha quedado con una
+versión vieja de algún archivo y la mezcla con el `index.html` nuevo: la
+consola suelta algo como `TypeError: X is not a function`, que no lleva a
+ninguna parte porque el servidor está sirviendo lo correcto.
+
+La solución es recargar saltándose la caché:
+
+**Ctrl + Shift + R** (o Cmd + Shift + R en Mac)
+
+El servidor ya manda `Cache-Control: no-store`, así que esto solo debería
+pasarle a quien abriera la página antes de ese arreglo. Si te vuelve a pasar
+de forma habitual, no lo asumas como normal: es un aviso de que algo está
+cacheando por el medio.
+
+### Carga bien, pero sale todo con cruces rojas
+
+Eso no es un fallo de arranque. Es deriva, y está explicado arriba en
+[«La cruz roja no siempre es un fallo»](#la-cruz-roja-no-siempre-es-un-fallo).
+
+---
+
 ## Qué hay dentro
 
 | Archivo | Qué hace |
