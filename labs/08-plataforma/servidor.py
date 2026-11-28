@@ -45,6 +45,7 @@ _candado = threading.Lock()
 _ultimo = {"evento": None}
 _modo = {"demo": False, "motivo": "", "cuenta": "", "bucket": ""}
 _estado = {"datos": None, "cuando": 0}
+_cuenta = {"datos": None, "cuando": 0}
 
 
 # ---------------------------------------------------------------------
@@ -257,6 +258,174 @@ def estado_real():
 
 
 # ---------------------------------------------------------------------
+#  La cuenta y las direcciones que hay que guardar
+# ---------------------------------------------------------------------
+#  Hay un puñado de datos que AWS te da UNA vez, normalmente al final
+#  de un comando o enterrados en una pantalla de la consola, y que
+#  luego necesitas en la clase siguiente: el endpoint del broker, el
+#  ARN del tema de SNS, la dirección de la API. El alumno los apunta en
+#  un papel, pierde el papel, y la clase se va en volver a buscarlos.
+#
+#  Esto los junta en un sitio. Todo se vuelve a LEER de la cuenta cada
+#  vez: no hay nada guardado, así que lo que sale es lo que hay, no lo
+#  que había cuando alguien lo apuntó.
+#
+#  Cada ficha dice además CON QUÉ COMANDO se saca. Eso es a propósito:
+#  esta herramienta no va a estar el día que trabajen de verdad, y lo
+#  que tiene que quedarse es el comando, no la pantalla.
+# ---------------------------------------------------------------------
+
+def _consola(ruta, region=REGION, global_=False):
+    sub = "" if global_ else f"{region}."
+    return f"https://{sub}console.aws.amazon.com/{ruta}"
+
+
+def direccion(titulo, para, comando, fn, consola=None, esperaba=None):
+    """Una ficha. Si el recurso no está, lo dice y no revienta: media
+    clase 8 consiste justamente en ver qué falta.
+
+    «esperaba» es el nombre que se buscó. Importa decirlo: «no existe»
+    a secas hace pensar que no creaste el recurso, cuando lo normal es
+    que lo crearas a mano con otro nombre. Eso es deriva, y solo se ve
+    si enseñas el nombre que la plantilla esperaba encontrar."""
+    f = {"titulo": titulo, "para": para, "comando": comando, "consola": consola}
+    try:
+        f["valor"] = fn()
+        f["ok"] = True
+    except Exception as e:
+        f["ok"] = False
+        f["valor"] = None
+        nombre = type(e).__name__
+        if nombre in NO_ESTA:
+            f["motivo"] = (f"no encuentro «{esperaba}» en tu cuenta" if esperaba
+                           else "todavía no existe en tu cuenta")
+        elif nombre in SIN_PERMISO:
+            f["motivo"] = "tu usuario no tiene permiso para consultarlo"
+        else:
+            f["motivo"] = f"{nombre}: {e}"[:140]
+    return f
+
+
+def cuenta():
+    if _modo["demo"]:
+        return {"demo": True, "motivo": _modo["motivo"], "region": REGION,
+                "equipo": NOMBRE, "direcciones": []}
+
+    s = sesion()
+    yo = s.client("sts").get_caller_identity()
+    iot = s.client("iot")
+    sub = NOMBRE.replace("-", "_")
+
+    def endpoint(tipo):
+        return lambda: iot.describe_endpoint(endpointType=tipo)["endpointAddress"]
+
+    def tema_sns():
+        sns = s.client("sns")
+        return [t["TopicArn"] for t in sns.list_topics()["Topics"]
+                if t["TopicArn"].endswith(f":{NOMBRE}-alarmas")][0]
+
+    def url_api():
+        return s.client("lambda").get_function_url_config(
+            FunctionName=f"{NOMBRE}-api")["FunctionUrl"]
+
+    def arn_tabla():
+        return s.client("dynamodb").describe_table(
+            TableName=TABLA)["Table"]["TableArn"]
+
+    def bucket():
+        s.client("s3").head_bucket(Bucket=_modo["bucket"])
+        return _modo["bucket"]
+
+    # Los roles no se adivinan por el nombre: se leen de las propias
+    # reglas, que es donde está escrito cuál asumen de verdad.
+    def roles():
+        vistos = []
+        for regla in (f"{sub}_guardar", f"{sub}_alarmas", f"{sub}_metricas"):
+            try:
+                for a in iot.get_topic_rule(ruleName=regla)["rule"]["actions"]:
+                    for cuerpo in a.values():
+                        arn = cuerpo.get("roleArn")
+                        if arn and arn not in vistos:
+                            vistos.append(arn)
+            except Exception:
+                pass
+        if not vistos:
+            raise LookupError("ninguna regla tuya está creada")
+        return "\n".join(vistos)
+
+    return {
+        "demo": False,
+        "region": REGION,
+        "cuenta": yo["Account"],
+        "identidad": yo["Arn"],
+        "usuario": yo["Arn"].rsplit("/", 1)[-1],
+        "perfil": os.environ.get("AWS_PROFILE") or "(las credenciales por defecto)",
+        "equipo": NOMBRE,
+        "topic": f"fablab/planta1/{NOMBRE}/telemetria",
+        "direcciones": [
+            direccion(
+                "Endpoint de datos de IoT Core",
+                "La dirección del broker MQTT. Es la que va en el .env de tu "
+                "dispositivo, y la única sin la que no se conecta nada. Es la "
+                "misma para toda la cuenta, no una por equipo.",
+                "aws iot describe-endpoint --endpoint-type iot:Data-ATS",
+                endpoint("iot:Data-ATS"),
+                _consola("iot/home?region=%s#/settings" % REGION)),
+            direccion(
+                "Tema de SNS (ARN)",
+                "El tema al que publica la Lambda de alarmas. El ARN es lo que "
+                "se pega en una política o en otro servicio que quiera publicar "
+                "aquí.",
+                "aws sns list-topics",
+                tema_sns,
+                _consola("sns/v3/home?region=%s#/topics" % REGION),
+                f"{NOMBRE}-alarmas"),
+            direccion(
+                "Dirección HTTPS de la API",
+                "La Function URL de la clase 7, la que se pega en el panel. "
+                "Es pública: cualquiera que la tenga puede preguntar.",
+                f"aws lambda get-function-url-config --function-name {NOMBRE}-api",
+                url_api,
+                _consola("lambda/home?region=%s#/functions/%s-api" % (REGION, NOMBRE)),
+                f"{NOMBRE}-api"),
+            direccion(
+                "Tabla de DynamoDB (ARN)",
+                "Donde está el «cómo está ahora». El ARN es lo que pide un rol "
+                "de IAM cuando le das permiso de escribir aquí.",
+                f"aws dynamodb describe-table --table-name {TABLA}",
+                arn_tabla,
+                _consola("dynamodbv2/home?region=%s#table?name=%s" % (REGION, TABLA)),
+                TABLA),
+            direccion(
+                "Bucket de S3",
+                "El histórico. Lleva el número de cuenta dentro del nombre "
+                "porque los nombres de bucket son únicos en TODO AWS, no solo "
+                "en la tuya.",
+                "aws s3 ls",
+                bucket,
+                _consola("s3/buckets/%s?region=%s" % (_modo["bucket"], REGION)),
+                _modo["bucket"]),
+            direccion(
+                "Roles de IAM que usan tus reglas",
+                "Una regla no tiene permisos propios: asume un rol. Estos son "
+                "los que están escritos en tus reglas ahora mismo.",
+                f"aws iot get-topic-rule --rule-name {sub}_guardar",
+                roles,
+                _consola("iam/home#/roles", global_=True)),
+            direccion(
+                "Endpoint de credenciales de IoT",
+                "Sirve para que un dispositivo cambie su certificado por "
+                "credenciales de IAM temporales. En este curso NO hace falta: "
+                "está aquí porque es el otro endpoint que da ese mismo comando "
+                "y conviene saber que no son el mismo.",
+                "aws iot describe-endpoint --endpoint-type iot:CredentialProvider",
+                endpoint("iot:CredentialProvider"),
+                None),
+        ],
+    }
+
+
+# ---------------------------------------------------------------------
 #  HTTP
 # ---------------------------------------------------------------------
 
@@ -316,6 +485,21 @@ class Manejador(SimpleHTTPRequestHandler):
                     _estado["datos"] = {"error": f"{type(e).__name__}: {e}", "nodos": {}}
                 _estado["cuando"] = ahora
             return self._json(_estado["datos"])
+
+        if ruta == "/api/cuenta":
+            # Se cachea como el estado y por lo mismo: son ocho llamadas
+            # a AWS y la pestaña se abre y se cierra muchas veces en una
+            # clase. Treinta segundos es más que suficiente para algo
+            # que cambia una vez al día.
+            ahora = time.time()
+            if _cuenta["datos"] is None or ahora - _cuenta["cuando"] > 30:
+                try:
+                    _cuenta["datos"] = cuenta()
+                except Exception as e:
+                    _cuenta["datos"] = {"error": f"{type(e).__name__}: {e}",
+                                        "direcciones": []}
+                _cuenta["cuando"] = ahora
+            return self._json(_cuenta["datos"])
 
         if ruta == "/api/datos":
             return self._datos(param)

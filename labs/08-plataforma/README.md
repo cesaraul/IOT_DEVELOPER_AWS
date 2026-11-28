@@ -17,7 +17,7 @@ Y abre <http://localhost:8083>.
 
 ---
 
-## Las tres vistas
+## Las cuatro vistas
 
 ### Arquitectura
 
@@ -117,6 +117,37 @@ Las mismas cajas en forma de ficha. Cada una abre con tres pestañas:
 Las últimas lecturas y un resumen con umbral, con su gráfico y su tabla.
 Fíjate en las columnas: **ninguna está declarada en la plantilla salvo las dos
 claves**. Aparecieron porque el dispositivo las mandó.
+
+### Cuenta
+
+Arriba, en qué cuenta y región estás, con qué usuario entra la plataforma y
+cuál es tu topic. Si algo «no aparece», mira la región antes que nada: los
+recursos de una región no se ven desde otra, y ese es el despiste número uno.
+
+Debajo, **las direcciones que conviene guardar**. Son los datos que AWS te da
+una sola vez —al final de un comando, o enterrados en una pantalla de la
+consola— y que necesitas en la clase siguiente:
+
+| | Para qué |
+|---|---|
+| Endpoint de datos de IoT Core | El broker. Va en el `.env` del dispositivo |
+| Tema de SNS (ARN) | Lo que se pega en una política o en otro servicio |
+| Dirección HTTPS de la API | La Function URL que se pega en el panel |
+| Tabla de DynamoDB (ARN) | Lo que pide un rol al darle permiso de escritura |
+| Bucket de S3 | El histórico |
+| Roles de IAM de tus reglas | Leídos de las reglas, no deducidos del nombre |
+| Endpoint de credenciales | **No hace falta aquí**, pero conviene no confundirlo |
+
+Tres cosas que no son evidentes:
+
+- **No hay nada guardado.** Se lee de tu cuenta cada vez que abres la pestaña,
+  así que lo que sale es lo que hay, no lo que había cuando alguien lo apuntó.
+- **Cada ficha trae el comando que lo saca.** A propósito: esta herramienta no
+  va a estar el día que trabajes de verdad, y lo que tiene que quedarse es el
+  comando.
+- **Si falta, dice qué nombre buscó.** Un «no existe» a secas hace pensar que
+  no creaste el recurso, cuando lo normal es que lo crearas a mano con otro
+  nombre. Eso es deriva otra vez.
 
 ---
 

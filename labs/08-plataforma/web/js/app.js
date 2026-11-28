@@ -14,7 +14,14 @@ createApp({
         { id: "arquitectura", titulo: "Arquitectura" },
         { id: "servicios", titulo: "Servicios" },
         { id: "datos", titulo: "Datos" },
+        { id: "cuenta", titulo: "Cuenta" },
       ],
+
+      cuenta: { direcciones: [] },
+      // Qué ficha acaba de copiarse, para cambiarle el botón un
+      // segundo. Sin ese acuse, copiar no se nota y la gente le da
+      // tres veces.
+      copiado: null,
 
       nodos: [],
       aristas: [],
@@ -152,6 +159,7 @@ createApp({
     this.pedirEstado();
     setInterval(() => this.pedirEstado(), 30000);
     this.pedirDatos();
+    this.pedirCuenta();
   },
 
   methods: {
@@ -185,6 +193,67 @@ createApp({
       try {
         this.estado = await (await fetch("/api/estado")).json();
       } catch (e) { /* la vista aguanta sin estado */ }
+    },
+
+    async pedirCuenta() {
+      try {
+        this.cuenta = await (await fetch("/api/cuenta")).json();
+      } catch (e) { /* la pestaña se queda vacía, no se cae la página */ }
+    },
+
+    // Copiar al portapapeles tiene tres caminos y hacen falta los tres.
+    //
+    // navigator.clipboard es el bueno, pero solo existe en un contexto
+    // seguro y además el navegador puede negarlo sin avisar: probado
+    // aquí, falla incluso con un clic de verdad. Si falla, queda el
+    // execCommand de toda la vida, que está obsoleto pero funciona en
+    // todas partes. Y si tampoco, se le selecciona el texto al alumno y
+    // se le dice que pulse Ctrl+C, que es lo que iba a hacer de todos
+    // modos.
+    //
+    // Un botón que no hace nada y no lo dice es peor que no tener
+    // botón: el alumno se queda esperando y pega otra cosa.
+    async copiar(texto, id, ev) {
+      try {
+        await navigator.clipboard.writeText(texto);
+        return this._acuse("copiado", id);
+      } catch (e) { /* seguimos por el camino de abajo */ }
+
+      try {
+        const t = document.createElement("textarea");
+        t.value = texto;
+        t.setAttribute("readonly", "");
+        t.style.position = "fixed";
+        t.style.opacity = "0";
+        document.body.appendChild(t);
+        t.select();
+        const fue = document.execCommand("copy");
+        document.body.removeChild(t);
+        if (fue) return this._acuse("copiado", id);
+      } catch (e) { /* y seguimos */ }
+
+      const code = ev && ev.currentTarget.parentElement.querySelector("code");
+      if (code) {
+        const r = document.createRange();
+        r.selectNodeContents(code);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(r);
+      }
+      this._acuse("manual", id);
+    },
+
+    _acuse(modo, id) {
+      this.copiado = { id, modo };
+      setTimeout(() => {
+        if (this.copiado && this.copiado.id === id) this.copiado = null;
+      }, modo === "manual" ? 4000 : 1600);
+    },
+
+    // El texto del botón, que es el único acuse que recibe el alumno.
+    textoCopiar(id) {
+      if (!this.copiado || this.copiado.id !== id) return "copiar";
+      return this.copiado.modo === "copiado" ? "✓ copiado" : "pulsa Ctrl+C";
     },
 
     nodoPorId(id) {

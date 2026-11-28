@@ -312,6 +312,78 @@ main { padding: 18px 22px 60px; }
   border-radius: 9px; padding: 11px 14px; margin-top: 12px; color: var(--texto);
 }
 
+/* ----------------------------------------------------------- cuenta */
+.ficha-cuenta {
+  background: var(--papel); border: 1px solid var(--borde);
+  border-radius: 14px; padding: 16px 20px; margin-bottom: 20px;
+}
+.ficha-cuenta dl {
+  margin: 0; display: grid; gap: 12px 26px;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+.ficha-cuenta dl .ancha { grid-column: 1 / -1; }
+.ficha-cuenta dt {
+  font-size: 11.5px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .7px; color: var(--suave);
+}
+.ficha-cuenta dd { margin: 2px 0 0; font-size: 15px; }
+.ficha-cuenta dd.mono { font-family: var(--mono); font-size: 13.5px; word-break: break-all; }
+.ficha-cuenta .nota { margin: 16px 0 0; }
+
+.titulo-seccion { font-size: 19px; margin: 0 0 4px; }
+
+.direcciones {
+  display: grid; gap: 14px; margin-top: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+}
+.direccion {
+  background: var(--papel); border: 1px solid var(--borde);
+  border-left: 4px solid var(--mqtt);
+  border-radius: 13px; padding: 14px 18px 12px;
+  display: flex; flex-direction: column;
+}
+/* La que falta no se esconde: que falte es información. */
+.direccion.falta { border-left-color: var(--grave); }
+.direccion h3 { margin: 0 0 8px; font-size: 15.5px; }
+
+.direccion .valor {
+  display: flex; align-items: flex-start; gap: 10px;
+  background: var(--lienzo-fondo); border: 1px solid var(--borde);
+  border-radius: 9px; padding: 9px 11px;
+}
+/* Un ARN no tiene espacios y es más largo que la tarjeta, así que se
+   parte por donde sea; y los roles vienen varios, uno por línea. */
+.direccion .valor code {
+  flex: 1; font-size: 12.5px; line-height: 1.5;
+  word-break: break-all; white-space: pre-line;
+}
+.direccion .valor button {
+  flex: none; border: 1px solid var(--borde); background: var(--papel);
+  color: var(--texto); border-radius: 7px; padding: 3px 10px;
+  font-size: 12px; cursor: pointer;
+}
+.direccion .valor button:hover { border-color: var(--mqtt); color: var(--mqtt); }
+.direccion .valor button.hecho {
+  border-color: var(--mqtt); background: var(--mqtt-claro);
+  color: var(--mqtt-osc); font-weight: 600;
+}
+
+.direccion .sin-valor {
+  margin: 0; color: var(--grave); font-weight: 600; font-size: 14px;
+  background: var(--acento-claro); border-radius: 9px; padding: 9px 11px;
+}
+.direccion .para { font-size: 14px; margin: 10px 0 0; flex: 1; }
+
+.pie-direccion {
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--borde);
+  display: flex; flex-wrap: wrap; gap: 8px 14px;
+  align-items: center; justify-content: space-between;
+}
+.pie-direccion .comando {
+  font-size: 11.5px; color: var(--suave); word-break: break-all;
+}
+.pie-direccion a { font-size: 12.5px; color: var(--mqtt); white-space: nowrap; }
+
 /* ------------------------------------------------------------ datos */
 .tarjeta {
   background: var(--papel); border: 1px solid var(--borde);

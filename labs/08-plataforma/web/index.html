@@ -284,6 +284,65 @@
       </p>
     </section>
 
+    <!-- ==================================================== CUENTA -->
+    <section v-show="vista === 'cuenta'">
+      <div class="ficha-cuenta">
+        <dl>
+          <div><dt>Cuenta</dt><dd class="mono">{{ cuenta.cuenta || '—' }}</dd></div>
+          <div><dt>Región</dt><dd class="mono">{{ cuenta.region || '—' }}</dd></div>
+          <div><dt>Equipo</dt><dd class="mono">{{ cuenta.equipo || '—' }}</dd></div>
+          <div><dt>Perfil</dt><dd class="mono">{{ cuenta.perfil || '—' }}</dd></div>
+          <div class="ancha"><dt>Entro como</dt><dd class="mono">{{ cuenta.identidad || '—' }}</dd></div>
+          <div class="ancha"><dt>Tu topic</dt><dd class="mono">{{ cuenta.topic || '—' }}</dd></div>
+        </dl>
+        <p class="nota">
+          La plataforma entra con <strong>ese</strong> usuario y solo de
+          lectura. Si la región no es la que esperabas, mira ahí primero:
+          los recursos de una región no se ven desde otra, y ese es el
+          despiste número uno.
+        </p>
+      </div>
+
+      <h2 class="titulo-seccion">Las direcciones que conviene guardar</h2>
+      <p class="letra-pequena">
+        Son los datos que AWS te da una sola vez y que necesitas en la clase
+        siguiente. No están guardados en ningún sitio: se leen de tu cuenta
+        cada vez que abres esto, así que lo que ves es lo que hay ahora.
+        Cada ficha trae el comando que lo saca, porque esta herramienta no va
+        a estar el día que trabajes de verdad y lo que tiene que quedarse es
+        el comando.
+      </p>
+
+      <p class="letra-pequena" v-if="demo">
+        En modo demostración no hay cuenta que leer.
+      </p>
+
+      <div class="direcciones">
+        <article v-for="d in cuenta.direcciones" :key="d.titulo"
+                 class="direccion" :class="{ falta: !d.ok }">
+          <h3>{{ d.titulo }}</h3>
+
+          <div class="valor" v-if="d.ok">
+            <code>{{ d.valor }}</code>
+            <button @click="copiar(d.valor, d.titulo, $event)"
+                    :class="{ hecho: copiado && copiado.id === d.titulo }">
+              {{ textoCopiar(d.titulo) }}
+            </button>
+          </div>
+          <p class="sin-valor" v-else>✕ {{ d.motivo }}</p>
+
+          <p class="para">{{ d.para }}</p>
+
+          <div class="pie-direccion">
+            <code class="comando">{{ d.comando }}</code>
+            <a v-if="d.consola" :href="d.consola" target="_blank" rel="noopener">
+              abrir en la consola ↗
+            </a>
+          </div>
+        </article>
+      </div>
+    </section>
+
     <!-- El detalle va AQUÍ, debajo del contenido de la pestaña y no
          en un cajón lateral. En el lateral no cabía: el bloque de YAML
          de un recurso es ancho, y leerlo en una columna de 620 px con
