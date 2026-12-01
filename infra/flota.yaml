@@ -10,6 +10,10 @@ Description: >-
   Lo que NO crea: el certificado generico. Igual que el del dispositivo en
   la clase 3, su llave privada se entrega una sola vez y una plantilla no
   puede guardarla. Se crea despues con labs/09-flota-y-ota/fabrica.py.
+  Esta es la version de CLASE, igual que clase6.yaml y clase7.yaml. La de
+  PRODUCCION es laboratorio.yaml, que trae estos mismos bloques junto con
+  todo lo demas. Alli los nombres logicos que chocaban llevan "Flota"
+  (TablaFlota, PoliticaFlota) y los fisicos salen de NombreObjeto.
 
 # =====================================================================
 #  Desplegar:
@@ -250,10 +254,28 @@ Resources:
                       },
                   )
               except ClientError as e:
-                  if e.response["Error"]["Code"] == "ConditionalCheckFailedException":
-                      print(f"{mac}: no esta autorizada, o ya se aprovisiono antes")
-                      return {"allowProvisioning": False}
-                  raise
+                  if e.response["Error"]["Code"] != "ConditionalCheckFailedException":
+                      raise
+                  # Dos motivos distintos, y conviene distinguirlos. Si la
+                  # MAC esta en la tabla, ya se uso: se apunta el rechazo en
+                  # su fila, para que la plataforma lo ensene. Si no esta,
+                  # NO se crea ninguna fila: cualquiera podria llenar la
+                  # tabla inventando MAC. Solo queda en este registro, y la
+                  # plataforma lo lee de aqui.
+                  try:
+                      tabla.update_item(
+                          Key={"mac": mac},
+                          UpdateExpression="SET ultimo_rechazo = :cuando ADD rechazos :uno",
+                          ConditionExpression="attribute_exists(mac)",
+                          ExpressionAttributeValues={
+                              ":cuando": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                              ":uno": 1,
+                          },
+                      )
+                      print(f"RECHAZO-YA-USADA {mac}")
+                  except ClientError:
+                      print(f"RECHAZO-DESCONOCIDA {mac}")
+                  return {"allowProvisioning": False}
 
               print(f"{mac}: autorizada")
               # La MAC normalizada vuelve a la plantilla, para que el nombre
@@ -473,6 +495,12 @@ Resources:
                       document=json.dumps(documento),
                       description=f"OTA de {cosa} a {version}",
                       presignedUrlConfig={"roleArn": ROL_URL, "expiresInSec": 3600},
+                      # Si la placa dice "estoy en ello" y luego se calla
+                      # (se quedo sin corriente a media descarga), el trabajo
+                      # pasa a TIMED_OUT en vez de quedarse "en curso" para
+                      # siempre. Mientras siga en cola, sin empezar, no
+                      # caduca: una placa apagada la recoge al encenderse.
+                      timeoutConfig={"inProgressTimeoutInMinutes": 10},
                   )
                   print(f"{mac}: creado {job}")
 
@@ -488,6 +516,43 @@ Resources:
       FilterCriteria:
         Filters:
           - Pattern: '{"eventName": ["MODIFY"]}'
+
+  # -------------------------------------------------------------------
+  #  7. LO QUE PUEDE ESCRIBIR LA PLATAFORMA DE LA CLASE 8
+  # -------------------------------------------------------------------
+  #  La plataforma lee la cuenta con tus credenciales. Pero para dar de
+  #  alta una placa o subir un firmware tiene que ESCRIBIR, y escribir
+  #  con tus credenciales de administrador seria darle a una pagina web
+  #  la cuenta entera. Asi que para escribir asume este rol, que solo
+  #  puede hacer dos cosas: tocar filas de la tabla de la flota y dejar
+  #  archivos en firmware/. Si la plataforma tuviera un fallo, eso es lo
+  #  peor que podria pasar.
+  #
+  #  Lo puede asumir cualquier usuario de esta cuenta que tenga permiso
+  #  sts:AssumeRole (un administrador lo tiene). Por eso el Principal es
+  #  la cuenta y no un usuario concreto: cada alumno entra con el suyo.
+  # -------------------------------------------------------------------
+  RolPlataforma:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${Prefijo}-rol-plataforma"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { AWS: !Sub "arn:aws:iam::${AWS::AccountId}:root" }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: operar-la-flota
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+                Resource: !GetAtt Tabla.Arn
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub "${BucketFirmware.Arn}/firmware/*"
 
 Outputs:
 

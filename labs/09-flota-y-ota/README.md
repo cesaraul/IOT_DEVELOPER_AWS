@@ -47,8 +47,14 @@ Es la misma separación de identidades de la clase 4, llevada al extremo.
 
 ## 0. Desplegar
 
-Una vez por cuenta. Crea 18 recursos: la tabla, el bucket de firmware, las
-dos políticas, la plantilla de aprovisionamiento, las dos Lambda y sus roles.
+**Si ya desplegaste `infra/laboratorio.yaml`, no hace falta nada:** la flota
+viene dentro, con el nombre `<tu-equipo>-flota-…`. Pon en tu `.env`
+`PREFIJO=<tu-equipo>-flota`.
+
+Si quieres solo la flota, para la clase, hay una plantilla con únicamente
+esta parte. Crea 15 recursos: la tabla, el bucket de firmware, las dos
+políticas, el grupo, la plantilla de aprovisionamiento, las dos Lambda, sus
+roles y el rol con el que escribe la plataforma de la clase 8.
 
 ```powershell
 aws cloudformation deploy --template-file infra/flota.yaml --stack-name flota --capabilities CAPABILITY_NAMED_IAM --region us-east-2 --profile curso
@@ -56,6 +62,11 @@ aws cloudformation deploy --template-file infra/flota.yaml --stack-name flota --
 
 Desde la raíz del repositorio. Cada bloque de la plantilla lleva su porqué
 comentado: [`infra/flota.yaml`](../../infra/flota.yaml).
+
+> **También desde la plataforma.** La pestaña **Flota** de la clase 8 hace lo
+> mismo que `fabrica.py alta`, `ota` y `lista`, con botones y con los estados
+> en pantalla. Este laboratorio sigue siendo donde están la placa simulada y el
+> sketch del ESP32.
 
 ## 1. Configurar
 
@@ -251,8 +262,13 @@ la Lambda se ejecutó:
 aws logs tail /aws/lambda/flota-validar-mac --since 10m --profile curso --region us-east-2
 ```
 
-Si sale `no esta autorizada, o ya se aprovisiono antes`, es el portero. Si no
-sale nada, es la política.
+Si sale `RECHAZO-DESCONOCIDA <mac>`, es el portero y esa MAC no está en la
+tabla (¿un dígito mal al registrarla?). Si sale `RECHAZO-YA-USADA <mac>`, la
+MAC ya se aprovisionó antes. Si no sale nada, es la política.
+
+Las dos cosas las enseña también la pestaña **Flota** de la plataforma: las
+MAC desconocidas en «Intentaron entrar sin estar registradas», y las ya usadas
+en la fila de su placa.
 
 **Pedí la OTA y no pasa nada.** `fabrica.py ota` comprueba que el `.bin`
 existe antes de pedirla, así que eso no debería pasarte. Si escribiste el
