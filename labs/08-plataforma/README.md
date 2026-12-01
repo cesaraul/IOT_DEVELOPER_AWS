@@ -197,7 +197,8 @@ una MAC que no está en la tabla, sale aquí durante una hora, con un botón par
 registrarla. Es lo que necesitas cuando escribiste la MAC con un dígito mal.
 
 > Lo que hace esta pestaña es lo mismo que `fabrica.py` del laboratorio 09,
-> con botones. El simulador de placa y el sketch del ESP32 siguen allí.
+> con botones. El simulador de placa sigue allí; el firmware del ESP32 está
+> en [`firmware/`](firmware/README.md), con su paso a paso.
 
 ### Cuenta
 
@@ -352,6 +353,7 @@ Eso no es un fallo de arranque. Es deriva, y está explicado arriba en
 | `arquitectura.py` | **El modelo**: qué cajas hay, cómo se unen, qué significa cada una y de qué recursos de la plantilla sale. Si quieres cambiar el dibujo, se cambia aquí |
 | `servidor.py` | Sirve la página, lee la cuenta y empuja los eventos por SSE |
 | `flota.py` | La pestaña Flota: lo único que escribe, y con el rol estrecho |
+| `firmware/` | **El firmware de las placas**: aprovisionarse por MAC y actualizarse por OTA. Arduino sobre PlatformIO, para ESP32, ESP32-S2 y XIAO C6. [Su README](firmware/README.md) lleva el paso a paso |
 | `web/js/diagrama.js` | La geometría de las flechas |
 | `web/js/app.js` | El pegamento |
 

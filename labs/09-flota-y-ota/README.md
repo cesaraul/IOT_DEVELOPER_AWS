@@ -179,50 +179,29 @@ docker compose run --rm fabrica python fabrica.py trabajos a4:cf:12:b3:c4:d5
 
 ## 6. Con un ESP32 de verdad
 
-**1.** Genera el `secretos.h`. El mismo archivo sirve para **todas** las
-placas: no lleva ningún certificado propio ni ninguna MAC.
+El firmware de la placa **vive en la clase 8**, porque es lo que gestiona la
+plataforma: allí registras su MAC y le subes sus `.bin`. Los pasos completos
+están en
+[`labs/08-plataforma/firmware`](../08-plataforma/firmware/README.md).
+
+Lo único que sale de este laboratorio es el **certificado genérico** y el
+`secretos.h` que lo lleva dentro:
+
+```powershell
+docker compose run --rm fabrica python fabrica.py generico
+```
 
 ```powershell
 docker compose run --rm fabrica python generar_secretos.py
 ```
 
-**2.** Abre `esp32/flota_esp32/secretos.h` y escribe tu WiFi.
-
-**3.** Compila y sube (desde `esp32/`):
-
-```powershell
-pio run -e xiao_esp32c6 -t upload; pio device monitor -e xiao_esp32c6
-```
-
-Para un ESP32 clásico, `-e esp32dev`.
-
-**4.** En el monitor verás su MAC: `Soy 58cf79a1b2c3 y no tengo certificado
-propio`. Si no está dada de alta, la rechazarán y esperará una hora. Dala de
-alta y reiníciala.
-
-**5.** Para una OTA real: cambia `VERSION_FIRMWARE` al principio del sketch,
-compila **sin subir**, y manda el `.bin` que sale:
-
-```powershell
-pio run -e xiao_esp32c6
-```
-
-```powershell
-docker compose run --rm fabrica python fabrica.py subir esp32/.pio/build/xiao_esp32c6/firmware.bin 1.1.0
-```
-
-```powershell
-docker compose run --rm fabrica python fabrica.py ota <mac> 1.1.0
-```
+El primero se ejecuta **una vez por cuenta**; el segundo, cada vez que
+quieras regenerar el `secretos.h` del firmware.
 
 > El firmware de `subir-prueba` **no** es una imagen de ESP32. Una placa de
 > verdad lo descarga, ve que no lo es, y deja el trabajo en `FAILED` sin
 > tocar lo que tenía. Está bien que falle: es la prueba de que comprueba lo
 > que instala.
-
-> El sketch ocupa el **85 %** de su partición. Es la mitad de la flash,
-> porque la otra mitad es el hueco donde se escribe el firmware nuevo
-> mientras el viejo sigue corriendo.
 
 ---
 

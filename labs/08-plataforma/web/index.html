@@ -334,6 +334,32 @@
             <p v-if="mensajes.alta" :class="['aviso-form', mensajes.alta.ok ? 'ok' : 'mal']">
               {{ mensajes.alta.texto }}
             </p>
+
+            <!-- La pregunta que más se hace al empezar con las placas:
+                 el firmware lleva un certificado y nadie dice de dónde sale. -->
+            <details class="como-genericos">
+              <summary>¿De dónde sale el certificado genérico del firmware?</summary>
+              <p>
+                Todas las placas salen de fábrica con <strong>el mismo
+                certificado</strong>, el genérico, que solo sirve para pedir
+                identidad. Lo crea la fábrica <strong>una sola vez por
+                cuenta</strong>, desde <code>labs/09-flota-y-ota</code>:
+              </p>
+              <pre>docker compose run --rm fabrica python fabrica.py generico</pre>
+              <p>
+                Queda en <code>certificados/generico.*</code> y
+                <code>generar_secretos.py</code> lo mete en el
+                <code>secretos.h</code> del firmware. No se puede volver a
+                bajar de AWS: su llave privada se entrega una sola vez.
+              </p>
+              <p v-if="flota.genericos && flota.genericos.length" class="estado-generico bien">
+                En tu cuenta hay {{ flota.genericos.length }}:
+                <code v-for="g in flota.genericos" :key="g.id">{{ g.id }}… ({{ g.estado }})</code>
+              </p>
+              <p v-else-if="flota.genericos" class="estado-generico mal">
+                En tu cuenta todavía no hay ninguno: créalo con el comando de arriba.
+              </p>
+            </details>
           </form>
 
           <!-- Si registraste la MAC con un dígito mal, la de verdad sale

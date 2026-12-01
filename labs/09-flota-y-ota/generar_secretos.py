@@ -1,4 +1,4 @@
-"""Genera esp32/flota_esp32/secretos.h para la placa de verdad.
+"""Genera labs/08-plataforma/firmware/flota_esp32/secretos.h para la placa de verdad.
 
     docker compose run --rm fabrica python generar_secretos.py
 
@@ -23,7 +23,10 @@ from pathlib import Path
 
 CARPETA = Path(os.getenv("CARPETA_CERTIFICADOS", "/certificados"))
 RAIZ = Path(os.getenv("CERT_RAIZ", "/raiz/AmazonRootCA1.pem"))
-DESTINO = Path(__file__).parent / "esp32" / "flota_esp32" / "secretos.h"
+# El firmware vive en la clase 8 (labs/08-plataforma/firmware), porque es
+# lo que la plataforma gestiona: registras la placa y subes sus .bin desde
+# allí. El compose monta esa carpeta aquí como /firmware.
+DESTINO = Path(os.getenv("CARPETA_FIRMWARE", "/firmware")) / "flota_esp32" / "secretos.h"
 
 ENDPOINT = os.getenv("AWS_IOT_ENDPOINT", "").strip()
 PREFIJO = os.getenv("PREFIJO", "flota")
@@ -54,6 +57,9 @@ def main() -> None:
     llave = leer(CARPETA / "generico.private.key", "créalo con: fabrica.py generico")
     ssid, clave = wifi_actual()
 
+    if not DESTINO.parent.parent.exists():
+        sys.exit(f"No encuentro la carpeta del firmware ({DESTINO.parent.parent}). "
+                 "¿Está montada en el compose? Debe ser ../08-plataforma/firmware.")
     DESTINO.parent.mkdir(parents=True, exist_ok=True)
     DESTINO.write_text(f'''// GENERADO por generar_secretos.py. No se sube al repositorio.
 //
@@ -85,7 +91,7 @@ static const char LLAVE_GENERICA[] = R"EOF(
 
 #endif
 ''')
-    print(f"Generado {DESTINO.relative_to(Path(__file__).parent)}")
+    print("Generado labs/08-plataforma/firmware/flota_esp32/secretos.h")
     if ssid == "TU_RED_WIFI":
         print("Ahora abre ese archivo y escribe tu red WiFi y su clave.")
 

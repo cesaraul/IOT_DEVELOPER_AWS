@@ -25,8 +25,10 @@ services:
       - ${USERPROFILE}/.aws:/root/.aws:ro
       # Aquí deja el certificado genérico que luego "graba" en las placas.
       - ./certificados:/certificados
-      # Para meterlo en el secretos.h del ESP32 (generar_secretos.py).
+      # Para meterlo en el secretos.h del ESP32 (generar_secretos.py). El
+      # firmware es de la clase 8: es lo que gestiona la plataforma.
       - ../03-iot-core/AmazonRootCA1.pem:/raiz/AmazonRootCA1.pem:ro
+      - ../08-plataforma/firmware:/firmware
       - ./:/srv
 
   dispositivo:

@@ -285,6 +285,27 @@ def leer(s):
                 p["ota"] = None
         return p
 
+    def genericos():
+        """Los certificados genéricos que hay en la cuenta: los que llevan
+        adjunta la política genérica. La plataforma no los crea (su llave
+        privada se entrega una sola vez, y quien la ve es la fábrica), pero
+        sí puede decirte si existen."""
+        try:
+            blancos = iot.list_targets_for_policy(
+                policyName=f"{PREFIJO}-politica-generica").get("targets", [])
+        except ClientError:
+            return None
+        res = []
+        for arn in blancos:
+            cid = arn.rsplit("/", 1)[-1]
+            try:
+                estado = iot.describe_certificate(certificateId=cid)[
+                    "certificateDescription"]["status"]
+            except ClientError:
+                estado = "?"
+            res.append({"id": cid[:12], "estado": estado})
+        return res
+
     # Cada placa necesita cinco preguntas a AWS, y una tras otra se iban
     # a más de cinco segundos con solo dos placas: más que lo que tarda
     # la pestaña en volver a preguntar. En paralelo, lo que tarda la más
@@ -293,11 +314,13 @@ def leer(s):
     ordenadas = sorted(filas, key=lambda x: x.get("dado_de_alta", ""))
     with ThreadPoolExecutor(max_workers=8) as hilos:
         intrusos = hilos.submit(desconocidas, logs, {f["mac"] for f in filas})
+        gen = hilos.submit(genericos)
         placas = list(hilos.map(detalle, ordenadas))
         intrusos = intrusos.result()
+        gen = gen.result()
 
     return {
         "desplegada": True, "tabla": TABLA, "prefijo": PREFIJO, "placas": placas,
-        "desconocidas": intrusos,
+        "desconocidas": intrusos, "genericos": gen,
         "ahora": datetime.now(timezone.utc).isoformat(),
     }

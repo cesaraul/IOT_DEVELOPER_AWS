@@ -1,10 +1,13 @@
 /*
  * =====================================================================
- *  Flota de ESP32: aprovisionamiento por MAC y OTA   (laboratorio 09)
+ *  Flota de ESP32: aprovisionamiento por MAC y OTA   (clase 8)
  * =====================================================================
  *
- *  Este sketch hace exactamente lo mismo que dispositivo.py, pero en la
- *  placa. Si algo no te cuadra aquí, léelo allí: es más corto.
+ *  Es el firmware de las placas que gestiona la pestaña FLOTA de la
+ *  plataforma: ahí registras su MAC y le subes sus .bin.
+ *
+ *  Hace exactamente lo mismo que dispositivo.py (labs/09-flota-y-ota),
+ *  pero en la placa. Si algo no te cuadra aquí, léelo allí: es más corto.
  *
  *  AL ARRANCAR mira si ya tiene certificado propio en su memoria (NVS):
  *
@@ -21,17 +24,17 @@
  *  LA LLAVE PRIVADA SE GENERA AQUÍ y no sale nunca de la placa. A AWS
  *  solo le llega la petición de firma (CSR), que lleva la parte pública.
  *
- *  PARA PREPARAR UNA VERSIÓN NUEVA: cambia VERSION_FIRMWARE, compila, y
- *  sube el .bin con la fábrica:
+ *  PARA PREPARAR UNA VERSIÓN NUEVA: cambia VERSION_FIRMWARE, compila SIN
+ *  subir por USB, y en la plataforma (pestaña Flota) elige el .bin que
+ *  sale, escribe la misma versión y pulsa Actualizar:
  *
- *    pio run -e xiao_esp32c6
- *    fabrica.py subir esp32/.pio/build/xiao_esp32c6/firmware.bin 1.1.0
- *    fabrica.py ota <mac> 1.1.0
+ *    pio run
+ *    -> .pio/build/<entorno>/firmware.bin
  *
  *  PARA EMPEZAR DE CERO (que vuelva a aprovisionarse): mantén pulsado el
  *  botón BOOT durante el arranque. Borra el certificado propio de la NVS.
  *  En la tabla, la MAC sigue marcada como aprovisionada: rehabilítala con
- *  fabrica.py rehabilitar <mac>.
+ *  fabrica.py rehabilitar <mac> (labs/09-flota-y-ota).
  * =====================================================================
  */
 
@@ -98,13 +101,55 @@ bool otaPendiente = false;
 //  Lo de siempre: WiFi y hora
 // =====================================================================
 
+// Cuando el WiFi no conecta, lo peor que puede hacer una placa es quedarse
+// imprimiendo puntos: quien la mira no sabe si esperar, si es la clave o si
+// la red no existe. Esto dice cuál de las dos cosas pasa, y qué redes ve.
+void explicarFalloWifi() {
+  Serial.println();
+  switch (WiFi.status()) {
+    case WL_NO_SSID_AVAIL:
+      Serial.println("  No veo la red \"" SECRETO_WIFI_SSID "\". ¿Está encendida? ¿Tu móvil tiene");
+      Serial.println("  el punto de acceso activado? OJO: un ESP32 solo ve redes de 2,4 GHz.");
+      Serial.println("  Si tu router o tu móvil emiten en 5 GHz, no la verá nunca.");
+      break;
+    case WL_CONNECT_FAILED:
+      Serial.println("  Veo la red pero no me deja entrar: revisa la clave en secretos.h.");
+      break;
+    default:
+      Serial.println("  Sin respuesta de \"" SECRETO_WIFI_SSID "\" todavía.");
+  }
+  // No se puede escanear con un intento de conexión a medias: devuelve -2.
+  WiFi.disconnect();
+  delay(300);
+  int n = WiFi.scanNetworks();
+  if (n < 0) {
+    Serial.println("  No pude escanear las redes.");
+    return;
+  }
+  Serial.printf("  Redes de 2,4 GHz que veo ahora: %d\n", n);
+  for (int i = 0; i < n && i < 8; i++) {
+    Serial.printf("    %-32s %d dBm\n", WiFi.SSID(i).c_str(), (int)WiFi.RSSI(i));
+  }
+  WiFi.scanDelete();
+}
+
 void conectarWifi() {
   WiFi.mode(WIFI_STA);
   WiFi.begin(SECRETO_WIFI_SSID, SECRETO_WIFI_PASSWORD);
-  Serial.print("WiFi");
+  Serial.print("WiFi \"" SECRETO_WIFI_SSID "\"");
+  unsigned long inicio = millis();
   while (WiFi.status() != WL_CONNECTED) {
     delay(400);
     Serial.print(".");
+    if (millis() - inicio > 20000) {
+      explicarFalloWifi();
+      // Y se vuelve a intentar: el móvil se puede encender después.
+      WiFi.disconnect();
+      delay(500);
+      WiFi.begin(SECRETO_WIFI_SSID, SECRETO_WIFI_PASSWORD);
+      Serial.print("Reintento");
+      inicio = millis();
+    }
   }
   Serial.println(" conectado");
 }
