@@ -105,7 +105,8 @@ escríbela en «Registrar una placa». Si la placa ya pidió identidad antes de 
 la registraras, aparece sola en «Intentaron entrar sin estar registradas», con
 un botón.
 
-Reinicia la placa (botón EN/RESET). Ahora sí:
+La placa lo vuelve a intentar sola cada **2 minutos**, así que en cuanto la
+registres entra. Si no quieres esperar, reiníciala (botón EN/RESET). Ahora sí:
 
 ```
   1/2 certificado firmado (aún NO sirve: falta registrarme)
@@ -143,8 +144,21 @@ arranca: borra su certificado propio. Y en `labs/09-flota-y-ota`:
 `fabrica.py rehabilitar <mac>`, porque en la tabla su MAC sigue marcada como
 usada.
 
+**La OTA se queda «En cola».** El trabajo existe, pero la placa no lo ha
+recogido: está apagada, o todavía conectándose. Con un WiFi flojo, conectar a
+AWS puede tardar **más de dos minutos** (se vio con la red del laboratorio, a
+−67 dBm). Cuando conecte, lo recoge sola.
+
+**La OTA tarda.** Son casi 1 MB. Con ese mismo WiFi flojo fueron **unos dos
+minutos**. Si la conexión se corta o se estanca a mitad, la placa **reanuda
+donde se quedó** en vez de empezar de nuevo, y por el puerto serie va diciendo
+cuántos bytes lleva.
+
 **La OTA falla con «HTTP 403».** La URL de descarga dura una hora. Si la placa
 estaba apagada más tiempo, pide la OTA otra vez.
+
+**La OTA falla con «descarga incompleta».** Se cortó y no pudo reanudarse
+(seis intentos). Es la red, no el archivo: vuelve a pedirla con mejor señal.
 
 ## Cuánto ocupa
 
@@ -157,3 +171,17 @@ estaba apagada más tiempo, pide la OTA otra vez.
 La partición es **la mitad de la flash**: la otra mitad es el hueco donde se
 escribe el firmware nuevo mientras el viejo sigue corriendo. Por eso una OTA no
 deja la placa inservible si se corta a medias.
+
+## Qué se ha probado, y en qué
+
+| | Probado |
+|---|---|
+| `esp32dev` | **En una placa real** (ESP32-D0WD-V3): aprovisionamiento por MAC, y una OTA de `1.0.0` a `1.0.1` completa, con la confirmación tras reiniciar |
+| `esp32s2` | Solo compila. **No se ha probado en un S2 real** |
+| `xiao_esp32c6` | Compila; la versión anterior del sketch llegó a probarse con el simulador, no en la placa |
+
+Esa OTA real necesitó **tres intentos**, y los dos fallos son la razón de que el
+código sea como es: el primero se agotó con `HTTP -11` (plazos de 5 segundos,
+demasiado cortos para un WiFi flojo), y el segundo acabó en «sha256 no
+coincide», muy probablemente por llegar incompleto. De ahí salieron los plazos
+largos, la reanudación y el aviso de «descarga incompleta».

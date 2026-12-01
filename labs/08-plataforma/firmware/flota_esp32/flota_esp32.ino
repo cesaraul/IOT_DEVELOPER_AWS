@@ -318,10 +318,13 @@ void aprovisionar() {
   if (!ok) {
     Serial.println("  2/2 RECHAZADA: " + cuerpoRespuesta);
     Serial.println("  ¿Está mi MAC dada de alta? fabrica.py alta " + mac);
-    // No reintentar en bucle: la respuesta no va a cambiar sola. Una
-    // hora, y si mientras tanto la dan de alta, entra al siguiente intento.
-    Serial.println("  Vuelvo a intentarlo en una hora.");
-    delay(3600000UL);
+    // No reintentar en bucle: la respuesta no va a cambiar sola. Pero
+    // tampoco esperar mucho: quien la registra en la plataforma quiere
+    // verla entrar, no pulsar reset. Dos minutos son pocos intentos al
+    // día (cada uno deja un certificado sin usar, que fabrica.py limpiar
+    // borra) y ninguna espera larga.
+    Serial.println("  Vuelvo a intentarlo en 2 minutos (o pulsa RESET).");
+    delay(120000UL);
     ESP.restart();
   }
 
@@ -382,57 +385,112 @@ void estadoJob(const String& job, const char* estado, const String& detalle) {
 // Descarga el .bin, lo va escribiendo en la otra partición y calcula su
 // huella a la vez. Si la huella no coincide con la del Job, se aborta y
 // la placa sigue con el firmware de siempre.
+//
+// Con un WiFi flojo la conexión se corta o se estanca a mitad. En vez de
+// empezar de cero (y volver a tardar minutos), se reanuda donde se quedó
+// pidiéndole a S3 solo lo que falta (cabecera Range). La huella no se
+// pierde: se va calculando por trozos, así que da igual en cuántas
+// conexiones llegue el archivo.
 bool aplicarOta(String& motivo) {
-  WiFiClientSecure web;
-  web.setCACert(AWS_ROOT_CA);   // S3 usa la misma raíz que IoT Core
-  HTTPClient http;
-  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-  if (!http.begin(web, otaUrl)) { motivo = "URL no válida"; return false; }
-
-  int codigo = http.GET();
-  if (codigo != 200) {
-    // 403 casi siempre es la URL firmada caducada: dura una hora.
-    motivo = "HTTP " + String(codigo);
-    http.end();
-    return false;
-  }
-  int largo = http.getSize();
-  if (!Update.begin(largo > 0 ? largo : UPDATE_SIZE_UNKNOWN)) {
-    motivo = "no cabe: " + String(Update.errorString());
-    http.end();
-    return false;
-  }
-
   mbedtls_sha256_context sha;
   mbedtls_sha256_init(&sha);
   mbedtls_sha256_starts(&sha, 0);
 
-  auto* flujo = http.getStreamPtr();
-  uint8_t buf[1024];
-  size_t total = 0;
-  unsigned long ultimoDato = millis();
-  while (largo < 0 || total < (size_t)largo) {
-    size_t hay = flujo->available();
-    if (!hay) {
-      if (millis() - ultimoDato > 15000) break;
-      mqtt.loop();
-      delay(5);
+  size_t total = 0;          // bytes ya escritos y ya contados en la huella
+  int largo = -1;            // tamaño completo: lo dice el primer GET
+  bool empezado = false;     // Update.begin ya se hizo
+  const unsigned long inicio = millis();
+  unsigned long ultimoAviso = 0;
+  const int INTENTOS = 6;
+
+  // Cualquier salida con error pasa por aquí: se limpia lo que se abrió.
+  auto fallo = [&](const String& m) {
+    motivo = m;
+    if (empezado) Update.abort();
+    mbedtls_sha256_free(&sha);
+    return false;
+  };
+
+  for (int intento = 1; intento <= INTENTOS; intento++) {
+    WiFiClientSecure web;
+    web.setCACert(AWS_ROOT_CA);   // S3 usa la misma raíz que IoT Core
+    // Los plazos por defecto son de 5 segundos, y el apretón de manos TLS con
+    // S3 más la primera respuesta, con un WiFi flojo, pueden tardar más. Con
+    // el plazo por defecto la descarga fallaba con HTTP -11 (read timeout)
+    // sin llegar a empezar. Visto en una placa real con la red a -67 dBm.
+    web.setHandshakeTimeout(30);
+    HTTPClient http;
+    http.setConnectTimeout(20000);
+    http.setTimeout(30000);
+    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+    if (!http.begin(web, otaUrl)) return fallo("URL no válida");
+    // Si ya hay algo descargado, solo lo que falta.
+    if (total > 0) http.addHeader("Range", "bytes=" + String(total) + "-");
+
+    int codigo = http.GET();
+    const int esperado = total > 0 ? 206 : 200;
+    if (codigo != esperado) {
+      String m = "HTTP " + String(codigo);
+      if (codigo < 0) m += " (" + HTTPClient::errorToString(codigo) + ")";
+      http.end();
+      // Un código positivo (403: la URL caducó, dura una hora; 404...) no
+      // se arregla reintentando. Un negativo es un fallo de red, y sí.
+      if (codigo > 0 || intento == INTENTOS) return fallo(m);
+      Serial.println("  " + m + ": reintento");
+      delay(2000);
       continue;
     }
-    size_t n = flujo->readBytes(buf, hay < sizeof(buf) ? hay : sizeof(buf));
-    mbedtls_sha256_update(&sha, buf, n);
-    if (Update.write(buf, n) != n) {
-      motivo = "fallo al escribir: " + String(Update.errorString());
-      Update.abort();
-      mbedtls_sha256_free(&sha);
-      http.end();
-      return false;
+
+    if (!empezado) {
+      largo = http.getSize();
+      if (!Update.begin(largo > 0 ? largo : UPDATE_SIZE_UNKNOWN)) {
+        http.end();
+        return fallo("no cabe: " + String(Update.errorString()));
+      }
+      empezado = true;
+      Serial.printf("  descargando %d bytes\n", largo);
     }
-    total += n;
-    ultimoDato = millis();
-    mqtt.loop();   // que la conexión no se caiga mientras descarga
+
+    auto* flujo = http.getStreamPtr();
+    uint8_t buf[2048];
+    unsigned long ultimoDato = millis();
+    while (largo < 0 || total < (size_t)largo) {
+      size_t hay = flujo->available();
+      if (!hay) {
+        // 20 s sin una sola palabra: la conexión está muerta aunque
+        // no lo diga. Se sale a reanudar.
+        if (millis() - ultimoDato > 20000 || !http.connected()) break;
+        mqtt.loop();
+        delay(5);
+        continue;
+      }
+      size_t n = flujo->readBytes(buf, hay < sizeof(buf) ? hay : sizeof(buf));
+      mbedtls_sha256_update(&sha, buf, n);
+      if (Update.write(buf, n) != n) {
+        http.end();
+        return fallo("fallo al escribir: " + String(Update.errorString()));
+      }
+      total += n;
+      ultimoDato = millis();
+      mqtt.loop();   // que la conexión MQTT no se caiga mientras descarga
+      if (millis() - ultimoAviso > 10000) {
+        ultimoAviso = millis();
+        Serial.printf("  %u / %d bytes · %lu s\n", (unsigned)total, largo, (millis() - inicio) / 1000);
+      }
+    }
+    http.end();
+
+    if (largo < 0 || total >= (size_t)largo) break;   // llegó entero
+    Serial.printf("  conexión cortada en %u de %d bytes · reanudo (intento %d de %d)\n",
+                  (unsigned)total, largo, intento + 1, INTENTOS);
+    delay(1000);
   }
-  http.end();
+
+  // Primero ¿llegó entero? Una descarga incompleta daría una huella
+  // distinta y se acusaría al archivo cuando el problema fue la red.
+  if (largo > 0 && total != (size_t)largo) {
+    return fallo("descarga incompleta: " + String((unsigned)total) + " de " + String(largo) + " bytes");
+  }
 
   unsigned char huella[32];
   mbedtls_sha256_finish(&sha, huella);
@@ -442,8 +500,8 @@ bool aplicarOta(String& motivo) {
   hex[64] = 0;
 
   if (otaSha.length() && otaSha != String(hex)) {
-    motivo = "sha256 no coincide";
     Update.abort();
+    motivo = "sha256 no coincide";
     return false;
   }
   // Update.end comprueba además que sea una imagen de ESP32 válida. Un
@@ -453,7 +511,8 @@ bool aplicarOta(String& motivo) {
     motivo = "imagen no válida: " + String(Update.errorString());
     return false;
   }
-  Serial.printf("  %u bytes · sha256 correcto · imagen válida\n", (unsigned)total);
+  Serial.printf("  %u bytes en %lu s · sha256 correcto · imagen válida\n",
+                (unsigned)total, (millis() - inicio) / 1000);
   return true;
 }
 
@@ -481,9 +540,10 @@ void atenderOta() {
 
 // Al arrancar: ¿vengo de una OTA? Entonces ahora sí sé si salió bien.
 void confirmarOtaPendiente() {
-  String job = nvs.getString("ota_job", "");
+  if (!nvs.isKey("ota_job")) return;
+  String job = nvs.getString("ota_job");
   if (!job.length()) return;
-  String esperada = nvs.getString("ota_ver", "");
+  String esperada = nvs.isKey("ota_ver") ? nvs.getString("ota_ver") : "";
   if (esperada == VERSION_FIRMWARE) {
     estadoJob(job, "SUCCEEDED", "arrancó bien");
     Serial.println("OTA " + job + " confirmada: SUCCEEDED");
@@ -542,8 +602,11 @@ void setup() {
     nvs.remove("llave");
   }
 
-  miCertificado = nvs.getString("cert", "");
-  miLlave = nvs.getString("llave", "");
+  // isKey antes de leer: pedir una clave que no existe imprime un error
+  // rojo (nvs_get_str ... NOT_FOUND) en cada primer arranque. No es un
+  // fallo, es lo normal en una placa recién salida de fábrica, y asusta.
+  miCertificado = nvs.isKey("cert") ? nvs.getString("cert") : "";
+  miLlave = nvs.isKey("llave") ? nvs.getString("llave") : "";
   if (!miCertificado.length() || !miLlave.length()) {
     aprovisionar();   // termina siempre en un reinicio
   }
