@@ -174,6 +174,14 @@ queda**. Reiníciala (botón EN/RESET).
 | 6 | La placa reinicia con su certificado propio | `Arranco como esp32-d4d4da0fe0f8` y `tx {"nivel":…}` cada 10 s |
 | 7 | Plataforma | **Aprovisionada**, y «última lectura» con segundos |
 
+**Cuánto dura.** Ensayada con una placa real (ESP32-D0WD-V3, el WiFi flojo del
+laboratorio), desde que pulsas *Registrar esta* hasta la primera lectura fueron
+**2 minutos y 37 segundos**: 48 s hasta aprovisionarse (la placa reintentó en
+cuanto le tocó) y casi 2 minutos más hasta transmitir, porque al reiniciar con
+su certificado propio tiene que volver a conectar al WiFi y a AWS. Si no quieres
+esperar el reintento de la placa, pulsa RESET justo después de registrarla. La
+parte lenta del final no se puede acortar: es la red.
+
 Dos momentos para detenerte:
 
 - **El paso 2.** El paso 1 funcionó y el 2 no: *firmado* no es *activo*, y el
