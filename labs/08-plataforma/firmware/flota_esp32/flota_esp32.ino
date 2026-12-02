@@ -31,10 +31,20 @@
  *    pio run
  *    -> .pio/build/<entorno>/firmware.bin
  *
- *  PARA EMPEZAR DE CERO (que vuelva a aprovisionarse): mantén pulsado el
- *  botón BOOT durante el arranque. Borra el certificado propio de la NVS.
- *  En la tabla, la MAC sigue marcada como aprovisionada: rehabilítala con
- *  fabrica.py rehabilitar <mac> (labs/09-flota-y-ota).
+ *  PARA EMPEZAR DE CERO (que vuelva a aprovisionarse): lo fiable es borrar
+ *  la memoria donde guarda su certificado (la NVS, en 0x9000) con esptool:
+ *
+ *    python -m esptool --port COM3 erase_region 0x9000 0x5000
+ *
+ *  También se puede con el botón BOOT, pero OJO con CUÁNDO: el sketch lo
+ *  mira después de conectar al WiFi y ponerse en hora, no al arrancar. Si
+ *  lo mantienes pulsado MIENTRAS pulsas RESET, un ESP32 clásico entra en
+ *  modo descarga y no ejecuta nada. Hay que pulsarlo DESPUÉS del reset,
+ *  mientras sale "WiFi...", y mantenerlo hasta ver "BOOT pulsado".
+ *
+ *  En AWS, la MAC sigue marcada como aprovisionada y su objeto tiene el
+ *  certificado viejo: fabrica.py baja <mac> (labs/09-flota-y-ota) lo borra
+ *  todo para repetir la demo desde cero.
  * =====================================================================
  */
 

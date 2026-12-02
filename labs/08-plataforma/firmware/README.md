@@ -130,6 +130,58 @@ subirlo. La columna OTA va de **En cola** a **Actualizada a 1.1.0**.
 > clásico no sirve en un S2. La placa lo detecta al comprobar la imagen, deja
 > el trabajo en **Falló** y sigue con el firmware que tenía.
 
+## Repetirlo desde cero: la demo para clase
+
+Para enseñar el aprovisionamiento entero con una placa que ya está
+aprovisionada, hay que dejarla como recién salida de fábrica. Se limpian **dos
+sitios**, y conviene hacerlo **antes de clase**.
+
+### Antes de empezar
+
+**1. Borra la placa de AWS.** Desde `labs/09-flota-y-ota`:
+
+```powershell
+docker compose run --rm fabrica python fabrica.py baja d4:d4:da:0f:e0:f8
+```
+
+Borra sus certificados, su objeto y su fila de la tabla. **No basta con
+`rehabilitar`**: volver a aprovisionar crea un certificado nuevo, pero deja el
+viejo adjunto y activo, y es una credencial válida que ya nadie tiene.
+
+**2. Borra la memoria de la placa.** Cambia `COM3` por tu puerto:
+
+```powershell
+python -m esptool --port COM3 erase_region 0x9000 0x5000
+```
+
+Solo borra la NVS, donde guarda su certificado y su llave. **El firmware se
+queda**. Reiníciala (botón EN/RESET).
+
+> El botón BOOT también sirve, pero es delicado: si lo mantienes pulsado
+> *mientras* pulsas RESET, un ESP32 clásico entra en modo descarga y no
+> arranca. Hay que pulsarlo *después* del reset, mientras sale `WiFi...`.
+> Con `esptool` no hay que acertar con el momento.
+
+### Lo que enseñas, en orden
+
+| # | Qué haces | Qué se ve |
+|---|---|---|
+| 1 | Monitor serie: `pio device monitor` | `Soy d4d4da0fe0f8 y no tengo certificado propio` |
+| 2 | Esperas unos segundos | `1/2 certificado firmado (aún NO sirve)` y `2/2 RECHAZADA: Access Denied` |
+| 3 | Plataforma, pestaña **Flota** | Su MAC aparece en «Intentaron entrar sin estar registradas» |
+| 4 | Pulsas **Registrar esta** | Queda como «Esperando a la placa» |
+| 5 | Esperas a que reintente (hasta 2 minutos) o pulsas RESET | `2/2 registrada como esp32-d4d4da0fe0f8` |
+| 6 | La placa reinicia con su certificado propio | `Arranco como esp32-d4d4da0fe0f8` y `tx {"nivel":…}` cada 10 s |
+| 7 | Plataforma | **Aprovisionada**, y «última lectura» con segundos |
+
+Dos momentos para detenerte:
+
+- **El paso 2.** El paso 1 funcionó y el 2 no: *firmado* no es *activo*, y el
+  portero es quien decide.
+- **El paso 4.** Es lo único que haces tú, y es lo que cambia la respuesta.
+
+Para seguir con la OTA, la sección anterior.
+
 ## Si algo falla
 
 **Se queda en `WiFi......`** La placa lo dice a los 20 segundos: si no ve la red
@@ -139,10 +191,8 @@ redes que ve, para que compruebes que la tuya está.
 **`2/2 RECHAZADA: Access Denied`.** El portero dijo que no: la MAC no está
 registrada, o ya se aprovisionó antes. La pestaña Flota distingue las dos.
 
-**Quiero que vuelva a aprovisionarse.** Mantén pulsado el botón BOOT mientras
-arranca: borra su certificado propio. Y en `labs/09-flota-y-ota`:
-`fabrica.py rehabilitar <mac>`, porque en la tabla su MAC sigue marcada como
-usada.
+**Quiero que vuelva a aprovisionarse.** Mira la sección siguiente: hay que
+limpiar **las dos puntas**, la placa y AWS.
 
 **La OTA se queda «En cola».** El trabajo existe, pero la placa no lo ha
 recogido: está apagada, o todavía conectándose. Con un WiFi flojo, conectar a

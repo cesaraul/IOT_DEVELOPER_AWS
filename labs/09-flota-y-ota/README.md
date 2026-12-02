@@ -262,6 +262,17 @@ y la rechazan.** Es lo que tiene que pasar: la MAC ya se usó. Si es tuya:
 docker compose run --rm fabrica python fabrica.py rehabilitar <mac>
 ```
 
+Funciona, pero **deja el certificado viejo adjunto y activo** en el objeto.
+Para una demo limpia, o para retirar una placa de verdad, usa mejor `baja`:
+
+```powershell
+docker compose run --rm fabrica python fabrica.py baja <mac>
+```
+
+Borra sus certificados, su objeto y su fila de la tabla. Después hay que
+registrarla otra vez desde cero. El paso a paso para una placa real está en
+[`labs/08-plataforma/firmware`](../08-plataforma/firmware/README.md).
+
 **Se acumulan certificados en «PENDING_ACTIVATION».** Los deja cada intento
 rechazado (el paso 1 ocurre antes del portero). No sirven para conectarse.
 

@@ -9,6 +9,7 @@
     python fabrica.py ota <mac> <ver>           pide la OTA de una placa
     python fabrica.py trabajos <mac>            cómo van sus OTA
     python fabrica.py rehabilitar <mac>         permite aprovisionarla otra vez
+    python fabrica.py baja <mac>                la borra de AWS por completo (para repetir la demo)
 
 Se ejecuta dentro de Docker:
 
@@ -177,6 +178,62 @@ def rehabilitar(mac: str) -> None:
     print(f"{m} vuelve a estar autorizada para aprovisionarse una vez.")
 
 
+def baja(mac: str) -> None:
+    """Deja una placa como si nunca hubiera existido, para repetir la demo.
+
+    Borra, en este orden: sus certificados (desadjuntando antes la política y
+    el objeto, y desactivándolos, porque AWS no deja borrar uno activo o con
+    algo adjunto), el objeto, y su fila de la tabla.
+
+    Por qué no basta con `rehabilitar`: volver a aprovisionar una MAC crea un
+    certificado NUEVO, pero el viejo sigue adjunto al objeto y ACTIVO. Nadie
+    lo tiene ya, pero sigue siendo una credencial válida de esa placa.
+
+    Solo toca lo de ESA placa: el certificado genérico no está adjunto a su
+    objeto, así que no se puede llevar por delante.
+    """
+    m = normalizar(mac)
+    objeto = f"esp32-{m}"
+    iot = sesion.client("iot")
+
+    try:
+        principales = iot.list_thing_principals(thingName=objeto)["principals"]
+    except ClientError as e:
+        if e.response["Error"]["Code"] != "ResourceNotFoundException":
+            raise
+        principales = []
+
+    for arn in principales:
+        cid = arn.rsplit("/", 1)[-1]
+        for pol in iot.list_principal_policies(principal=arn)["policies"]:
+            iot.detach_policy(policyName=pol["policyName"], target=arn)
+        iot.detach_thing_principal(thingName=objeto, principal=arn)
+        iot.update_certificate(certificateId=cid, newStatus="INACTIVE")
+        iot.delete_certificate(certificateId=cid)
+        print(f"  certificado …{cid[:12]} borrado")
+
+    try:
+        # Primero fuera del grupo de la flota: no se da por hecho que
+        # borrar el objeto lo saque solo.
+        try:
+            iot.remove_thing_from_thing_group(
+                thingGroupName=f"{PREFIJO}-esp32", thingName=objeto)
+        except ClientError:
+            pass
+        iot.delete_thing(thingName=objeto)
+        print(f"  objeto {objeto} borrado")
+    except ClientError as e:
+        if e.response["Error"]["Code"] != "ResourceNotFoundException":
+            raise
+
+    tabla().delete_item(Key={"mac": m})
+    print(f"  fila de {m} borrada")
+    print()
+    print(f"{m} ya no existe en tu cuenta. Para que vuelva a entrar hay que "
+          "registrarla otra vez (plataforma, pestaña Flota).")
+    print("En la placa, además, hay que borrarle su certificado de la memoria.")
+
+
 # ---------------------------------------------------------------------
 #  El firmware y la OTA
 # ---------------------------------------------------------------------
@@ -303,6 +360,7 @@ ORDENES = {
     "alta": (alta, 1),
     "lista": (lista, 0),
     "rehabilitar": (rehabilitar, 1),
+    "baja": (baja, 1),
     "subir": (subir, 2),
     "subir-prueba": (subir_prueba, 1),
     "limpiar": (limpiar, 0),
